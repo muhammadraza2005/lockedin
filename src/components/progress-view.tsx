@@ -51,7 +51,6 @@ export function ProgressView() {
   // Only compare with an earlier period that was logged from its first day.
   const before = days.map((d) => addDays(d, -days.length));
   const comparable = range !== "all" && first !== null && first <= before[0];
-  const change = now - total(before);
 
   return (
     <div>
@@ -59,7 +58,7 @@ export function ProgressView() {
         <h1>Progress</h1>
         <p>
           {activeDays(entries, days)} of {days.length} days active, {formatNumber(now)} points.
-          {comparable && ` That is ${Math.abs(change) < 0.05 ? "the same as" : `${formatNumber(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than`} the ${days.length} days before.`}
+          {comparable && ` The ${days.length} days before that: ${formatNumber(total(before))}.`}
         </p>
       </header>
       <Filters range={range} setRange={setRange} mode={mode} setMode={setMode} />

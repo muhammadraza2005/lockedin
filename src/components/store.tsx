@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { demoBackend, supabaseBackend, type Backend } from "@/lib/backend";
 import { localToday } from "@/lib/dates";
+import { createSaveQueue } from "@/lib/save-queue";
 import type { Data, Entry, Group, Habit } from "@/lib/types";
 
 type Store = Data & {
@@ -88,9 +89,7 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
     };
   }, []);
 
-  // One save at a time per habit and day. Taps made while saving collapse into a
-  // single follow-up save, so an older value can never overwrite a newer one.
-  const queue = useRef(new Map<string, { saved: Entry | undefined; dirty: boolean }>());
+  const [push] = useState(() => createSaveQueue<Entry | undefined>());
 
   const log = useCallback<Store["log"]>(
     (habit, onDay, change) => {
@@ -104,33 +103,18 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
       if (next && onDay === localToday()) next.goal = habit.goal;
       update({ ...now, entries: withEntry(now.entries, habit.id, onDay, next) });
 
-      const key = `${habit.id} ${onDay}`;
-      const job = queue.current.get(key);
-      if (job) {
-        job.dirty = true;
-        return;
-      }
-      const run = { saved: current, dirty: true };
-      queue.current.set(key, run);
-      void (async () => {
-        try {
-          while (run.dirty) {
-            run.dirty = false;
-            const target = find();
-            if (target) await backend.saveEntry(target);
-            else await backend.removeEntry(habit.id, onDay);
-            run.saved = target;
-          }
-        } catch {
+      void push(`${habit.id} ${onDay}`, {
+        before: current,
+        read: find,
+        write: (entry) => (entry ? backend.saveEntry(entry) : backend.removeEntry(habit.id, onDay)),
+        onFail: (saved) => {
           // Show what is really saved, not what we hoped to save.
-          if (latest.current) update({ ...latest.current, entries: withEntry(latest.current.entries, habit.id, onDay, run.saved) });
+          if (latest.current) update({ ...latest.current, entries: withEntry(latest.current.entries, habit.id, onDay, saved) });
           setError(`Could not save "${habit.name}". Check your connection and try again.`);
-        } finally {
-          queue.current.delete(key);
-        }
-      })();
+        },
+      });
     },
-    [backend, update],
+    [backend, push, update],
   );
 
   // Changes to groups and habits show up only after the database accepts them.

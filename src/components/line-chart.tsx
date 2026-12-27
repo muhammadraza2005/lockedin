@@ -37,7 +37,7 @@ export function LineChart({ label, series, labels, height = 300 }: Props) {
   const ends = series.map((s) => ({ id: s.id, value: s.values[last], y: y(s.values[last]) })).sort((a, b) => a.y - b.y);
   const roomy = ends.every((e, i) => i === 0 || e.y - ends[i - 1].y >= 14);
 
-  const labelCount = Math.max(2, Math.min(labels.length, Math.floor((width - left - right) / 74)));
+  const labelCount = Math.max(2, Math.min(labels.length, Math.floor((width - left - right) / 96)));
   const xLabels = [...new Set(Array.from({ length: labelCount }, (_, i) => Math.round((i / (labelCount - 1)) * last)))];
 
   const point = (clientX: number, box: DOMRect) => {
@@ -73,7 +73,7 @@ export function LineChart({ label, series, labels, height = 300 }: Props) {
           </g>
         ))}
         {xLabels.map((i) => (
-          <text key={i} x={x(i)} y={height - 6} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}>{labels[i]}</text>
+          <text key={i} x={x(i)} y={height - 6} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}>{i === 0 ? "Start" : labels[i]}</text>
         ))}
         {series.length === 1 && (
           <path
