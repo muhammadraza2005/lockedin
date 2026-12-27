@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LockedIn
 
-## Getting Started
+A habit tracker where the total only goes up. Log your prayers, Quran, gym, study and anything else, and watch the cumulative line climb. Missing a day does not reset anything.
 
-First, run the development server:
+One website for phone and laptop. On a phone it installs to the home screen and opens like an app.
+
+## What it does
+
+- **Today:** tick prayers by name, tap habits done, or enter a number. Fill in any earlier day.
+- **What you have done:** active days and totals over the last 5, 20 or 30 days.
+- **Progress:** one rising line per group, over 5 days up to all time.
+  - *All-time total* reads "103 to 120". *This period only* reads "0 to 17".
+  - On the combined chart a full daily goal is 1 point, so 4 of 5 prayers adds 0.8. On the prayer page it is 4.
+- **Habits:** add, edit, reorder, archive or delete habits and groups, and choose line colors.
+- **Settings:** light and dark theme, CSV download, password change, account deletion.
+- **Demo:** `/demo` runs the whole app on made-up data, without an account.
+
+## Set up
+
+### 1. Database
+
+In Supabase, open **SQL Editor > New query**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and press **Run**. Run it once.
+
+### 2. Keys
+
+Copy `.env.example` to `.env.local` and fill in both values from **Project Settings > API Keys**. Never put the secret or `service_role` key in this app. It does not need one.
+
+### 3. Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 4. Deploy on Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Import this repository in Vercel.
+2. Add the same two variables from `.env.local` under **Environment Variables**, then deploy.
+3. In Supabase, open **Authentication > URL Configuration**:
+   - Set **Site URL** to your Vercel address.
+   - Add `https://your-app.vercel.app/auth/confirm**` and `http://localhost:3000/auth/confirm**` to **Redirect URLs**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 5. Emails for other people
 
-## Learn More
+Supabase's built-in email service is for testing: it has a low hourly limit and only sends to members of your Supabase team. Before other people sign up, either connect your own SMTP service under **Authentication > Emails**, or turn off **Confirm email** under **Authentication > Sign In / Providers > Email**. With confirmation off, people can sign up with an address they do not own.
 
-To learn more about Next.js, take a look at the following resources:
+## Put it on a phone
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Android, in Chrome:** menu, then **Add to Home screen**.
+- **iPhone, in Safari:** Share, then **Add to Home Screen**.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Logging needs an internet connection.
 
-## Deploy on Vercel
+## Code
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Path | What is there |
+| --- | --- |
+| `supabase/migrations` | Tables and security rules |
+| `src/lib/stats.ts` | All counting: cumulative totals, points, periods |
+| `src/lib/catalog.ts` | The starting habits |
+| `src/lib/backend.ts` | Reading and saving, for the real app and the demo |
+| `src/components` | Screens and charts |
+| `src/app/globals.css` | Colors and styles. The palette is at the top. |
+| `src/proxy.ts` | Session refresh and login redirects |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test           # counting, saving, and database security tests
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The database tests run the real SQL file in an in-memory Postgres and check that one user cannot read or change another user's rows.
