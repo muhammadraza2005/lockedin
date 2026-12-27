@@ -47,6 +47,7 @@ export function AuthForm({ mode, notice, google = false }: { mode: Mode; notice?
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState("");
   const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,7 +102,10 @@ export function AuthForm({ mode, notice, google = false }: { mode: Mode; notice?
             {mode !== "reset" && <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
             {mode !== "forgot" && (
               <label>{mode === "reset" ? "New password" : "Password"}
-                <input type="password" required minLength={mode === "login" ? undefined : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <span className="secret">
+                <input aria-label={mode === "reset" ? "New password" : "Password"} type={visible ? "text" : "password"} autoCapitalize="none" spellCheck={false} required minLength={mode === "login" ? undefined : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" aria-pressed={visible} aria-label="Show password" onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
+                </span>
                 {mode !== "login" && <small>At least 8 characters</small>}
               </label>
             )}

@@ -20,6 +20,7 @@ export function Shell({ mode, email, children }: { mode: "live" | "demo"; email:
   const current = path.startsWith("/habit/") ? "/progress" : path;
   return (
     <>
+      <a className="skip" href="#main">Skip to content</a>
       <header className="top">
         <Logo href={mode === "demo" ? "/" : base} />
         <nav className="tabs" aria-label="Main">
@@ -33,7 +34,7 @@ export function Shell({ mode, email, children }: { mode: "live" | "demo"; email:
         {mode === "demo" && <Link href="/signup" className="btn green sm demo-cta">Create account</Link>}
       </header>
       {mode === "demo" && <p className="demo-note">This is a demo with made-up data. Tap anything, nothing is saved.</p>}
-      <main className="page">
+      <main className="page" id="main" tabIndex={-1}>
         <StoreProvider mode={mode} email={email}>{children}</StoreProvider>
       </main>
     </>
