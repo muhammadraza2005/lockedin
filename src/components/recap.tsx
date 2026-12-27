@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { lastDays } from "@/lib/dates";
+import { daysBetween, lastDays } from "@/lib/dates";
 import { activeDays, firstDay, formatNumber, rawByDay, sinceStart, sumOver, withUnit } from "@/lib/stats";
 import { useStore } from "./store";
 import { Dot, Segmented } from "./ui";
@@ -12,10 +12,15 @@ const WINDOWS = [{ id: "5", label: "5 days" }, { id: "20", label: "20 days" }, {
 /** "Look what the last 20 days added up to", so one missed day stays in proportion. */
 export function Recap() {
   const { entries, habits, groups, today, base } = useStore();
-  const [size, setSize] = useState<"5" | "20" | "30">("20");
+  const [chosen, setSize] = useState<"5" | "20" | "30">("20");
+  // Offer sizes up to the first one that covers all history. Bigger ones would look the same.
+  const first = firstDay(entries);
+  const history = first ? daysBetween(first, today) + 1 : 0;
+  const sizes = WINDOWS.filter((_, i) => i === 0 || Number(WINDOWS[i - 1].id) < history);
+  const size = sizes.some((s) => s.id === chosen) ? chosen : sizes[sizes.length - 1].id;
   const days = lastDays(today, Number(size));
   const active = activeDays(entries, days);
-  const counted = sinceStart(days, firstDay(entries)).length;
+  const counted = sinceStart(days, first).length;
   const filled = new Set(entries.map((e) => e.day));
   const rows = habits
     .map((habit) => ({ habit, total: sumOver(rawByDay(entries, habit.id), days) }))
@@ -25,7 +30,7 @@ export function Recap() {
   return (
     <section className="card recap" aria-labelledby="recap">
       <h2 id="recap">What you have done</h2>
-      <Segmented label="Period" options={WINDOWS} value={size} onChange={setSize} />
+      {sizes.length > 1 && <Segmented label="Period" options={sizes} value={size} onChange={setSize} />}
       <p className="big"><b>{formatNumber(active)}</b> {counted < days.length ? `of ${counted} ${counted === 1 ? "day" : "days"} active since you started` : `of the last ${size} days active`}</p>
       <div className="days" aria-hidden>
         {days.map((d) => <i key={d} className={filled.has(d) ? "on" : ""} />)}

@@ -49,6 +49,8 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"" | "Saving" | "Saved">("");
+  const pending = useRef(0);
   const [today, setToday] = useState(() => localToday());
   const [day, setDay] = useState(today);
 
@@ -89,6 +91,20 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
     };
   }, []);
 
+  // "Saving" only shows when the connection is slow. "Saved" fades after a moment.
+  useEffect(() => {
+    if (status !== "Saved") return;
+    const timer = setTimeout(() => setStatus(""), 1600);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  // Ask before closing the page while a save is still on its way.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => pending.current > 0 && e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, []);
+
   const [push] = useState(() => createSaveQueue<Entry | undefined>());
 
   const log = useCallback<Store["log"]>(
@@ -103,18 +119,28 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
       if (next && onDay === localToday()) next.goal = habit.goal;
       update({ ...now, entries: withEntry(now.entries, habit.id, onDay, next) });
 
+      let ok = true;
+      pending.current += 1;
+      setStatus((now) => (now === "Saved" ? "" : now));
+      const slow = setTimeout(() => setStatus("Saving"), 700);
       void push(`${habit.id} ${onDay}`, {
         before: current,
         read: find,
         write: (entry) => (entry ? backend.saveEntry(entry) : backend.removeEntry(habit.id, onDay)),
         onFail: (saved) => {
+          ok = false;
           // Show what is really saved, not what we hoped to save.
           if (latest.current) update({ ...latest.current, entries: withEntry(latest.current.entries, habit.id, onDay, saved) });
           setError(`Could not save "${habit.name}". Check your connection and try again.`);
         },
+      }).then(() => {
+        clearTimeout(slow);
+        pending.current -= 1;
+        // The demo saves nothing, so it must not claim to.
+        if (pending.current === 0) setStatus(ok && mode === "live" ? "Saved" : "");
       });
     },
-    [backend, push, update],
+    [backend, mode, push, update],
   );
 
   // Changes to groups and habits show up only after the database accepts them.
@@ -188,14 +214,15 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
 
   if (!data)
     return (
-      <div className="state" role="status">
-        <p>Loading your days</p>
+      <div className="loading" role="status" aria-label="Loading your days">
+        <i /><i /><i />
       </div>
     );
 
   return (
     <Context.Provider value={store}>
       {children}
+      <p className={status ? "status on" : "status"} role="status">{status}</p>
       {error && (
         <div className="toast" role="alert">
           <span>{error}</span>

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { addDays, dayNumber, lastDays, longDate, shortDate, weekdayShort } from "@/lib/dates";
-import { activeDays, firstDay, formatNumber, points, sinceStart, tidy } from "@/lib/stats";
+import { activeDays, firstDay, formatNumber, points, sinceStart, tidy, withUnit } from "@/lib/stats";
 import type { Entry, Group, Habit } from "@/lib/types";
 import { Recap } from "./recap";
 import { useStore } from "./store";
@@ -51,6 +51,13 @@ export function TodayView() {
         </label>
       </div>
 
+      {day !== today && (
+        <div className="editing" role="status">
+          <p>Filling in <b>{weekdayShort(day)} {shortDate(day)}</b></p>
+          <button className="btn sm" onClick={() => setDay(today)}>Back to today</button>
+        </div>
+      )}
+
       {missedYesterday && (
         <div className="nudge">
           <p>Nothing is logged for yesterday, {shortDate(yesterday)}. Did you do something and forget?</p>
@@ -75,12 +82,42 @@ export function TodayView() {
   );
 }
 
+// Folded groups are remembered on this device, so the page stays as short as you left it.
+const foldKey = (mode: string) => `lockedin-folded-${mode}`;
+function readFolded(mode: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(foldKey(mode)) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeFolded(mode: string, ids: string[]) {
+  try {
+    localStorage.setItem(foldKey(mode), JSON.stringify(ids));
+  } catch {}
+}
+
 function GroupCard({ group, habits, onDay, day }: { group: Group; habits: Habit[]; onDay: Map<string, Entry>; day: string }) {
+  const { mode } = useStore();
+  const [open, setOpen] = useState(() => !readFolded(mode).includes(group.id));
+  const fold = () => {
+    const rest = readFolded(mode).filter((id) => id !== group.id);
+    writeFolded(mode, open ? [...rest, group.id] : rest);
+    setOpen(!open);
+  };
   const score = habits.reduce((sum, h) => sum + (onDay.has(h.id) ? points(onDay.get(h.id)!) : 0), 0);
   return (
     <section className="card group" style={{ "--tone": `var(--c-${group.color})`, "--on-tone": `var(--on-${group.color})` } as React.CSSProperties} aria-label={group.name}>
-      <h2><Dot color={group.color} />{group.name}<span>{formatNumber(score)} / {habits.length}</span></h2>
-      {habits.map((h) => {
+      <h2>
+        <button aria-expanded={open} onClick={fold}>
+          <Dot color={group.color} />
+          {group.name}
+          <span>{score >= habits.length ? "All done" : `${formatNumber(score)} / ${habits.length}`}</span>
+          <ChevronDown size={20} aria-hidden />
+        </button>
+      </h2>
+      {open && habits.map((h) => {
         const entry = onDay.get(h.id);
         // The key resets a half-typed number when the day changes.
         if (h.kind === "check") return <CheckRow key={h.id} habit={h} entry={entry} day={day} />;
@@ -138,7 +175,7 @@ function CountRow({ habit, entry, day }: RowProps) {
   };
   return (
     <div className="row count" role="group" aria-label={habit.name}>
-      <p><span>{habit.name}</span><small>Goal: {formatNumber(habit.goal)} {habit.unit}</small></p>
+      <p><span>{habit.name}</span><small>Goal: {withUnit(habit.goal, habit.unit)}</small></p>
       <div className="stepper">
         <button aria-label={`Remove ${step}`} disabled={value === 0} onClick={() => move(-step)}><Minus size={18} aria-hidden /></button>
         <input
