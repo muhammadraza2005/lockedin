@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -31,7 +31,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     insert into auth.users values ('${ALI}'), ('${SARA}');
   `);
-  await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
+  for (const file of readdirSync("supabase/migrations").sort()) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
   await as(ALI, `insert into habit_groups (id, name, color) values ('${GROUP}', 'Deen', 'blue')`);
   await as(ALI, `insert into habits (id, group_id, name, kind, goal, unit, items)
     values ('${HABIT}', '${GROUP}', 'Prayers', 'checklist', 5, 'prayers', '{Fajr,Dhuhr,Asr,Maghrib,Isha}')`);
@@ -59,6 +59,13 @@ describe("database rules", () => {
     await expect(as(SARA, `insert into habits (group_id, name, kind, goal, unit) values ('${GROUP}', 'x', 'check', 1, 'days')`)).rejects.toThrow(/foreign key/);
     await expect(as(SARA, `insert into entries (habit_id, day, value, goal) values ('${HABIT}', '2026-12-26', 1, 5)`)).rejects.toThrow(/foreign key/);
     await expect(as(SARA, `insert into habit_groups (name, color, user_id) values ('x', 'ink', '${ALI}')`)).rejects.toThrow(/row-level security/);
+  });
+
+  it("accepts any color code for a group and nothing else", async () => {
+    const paint = (color: string) => as(ALI, `update habit_groups set color = '${color}'`);
+    await paint("#12ab9f");
+    for (const bad of ["purple", "#12", "#12ab9f; x", "#GGGGGG"]) await expect(paint(bad)).rejects.toThrow(/habit_groups_color_check/);
+    await paint("blue");
   });
 
   it("gives signed-out visitors nothing", async () => {

@@ -10,7 +10,7 @@ One website for phone and laptop. On a phone it installs to the home screen and 
 - **What you have done:** active days and totals over the last 7, 20 or 30 days.
 - **Progress:** one rising line per group, over the last 7 days or all time, always from 0.
   - On the combined chart a full daily goal is 1 point, so 4 of 5 prayers adds 0.8. On the prayer page it is 4.
-- **Habits:** add, edit, reorder, archive or delete habits and groups, and choose line colors.
+- **Habits:** add, edit, reorder, archive or delete habits and groups, and pick any line color from a color wheel.
 - **Settings:** light and dark theme, CSV download, password change, account deletion.
 - **Demo:** `/demo` runs the whole app on made-up data, without an account.
 
@@ -18,7 +18,7 @@ One website for phone and laptop. On a phone it installs to the home screen and 
 
 ### 1. Database
 
-In Supabase, open **SQL Editor > New query**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and press **Run**. Run it once.
+In Supabase, open **SQL Editor > New query**, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and press **Run**. Then do the same with [`0002_any_group_color.sql`](supabase/migrations/0002_any_group_color.sql). Run each one once.
 
 ### 2. Keys
 
