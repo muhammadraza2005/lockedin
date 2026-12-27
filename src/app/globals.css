@@ -77,8 +77,8 @@ code { font-size: 0.9em; }
 
 /* Frame */
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1180px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 24px 14px; }
-.top { pointer-events: none; }
-.top > * { pointer-events: auto; }
+/* Fills the bar edge to edge, so content never shows through behind the menu. */
+.top { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
 .brand { display: inline-flex; align-items: center; gap: 8px; padding: 4px 16px 4px 5px; font: 740 18px var(--display); }
 .tabs { display: flex; padding: 4px; background: var(--surface); border: 2px solid var(--edge); border-radius: 99px; box-shadow: 0 4px 0 var(--edge); }
 .tabs a { display: flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: 99px; font-size: 14.5px; font-weight: 600; }
