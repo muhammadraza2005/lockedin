@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { addDays, dayNumber, lastDays, longDate, shortDate, weekdayShort } from "@/lib/dates";
-import { activeDays, formatNumber, points, tidy } from "@/lib/stats";
+import { activeDays, firstDay, formatNumber, points, sinceStart, tidy } from "@/lib/stats";
 import type { Entry, Group, Habit } from "@/lib/types";
 import { Recap } from "./recap";
 import { useStore } from "./store";
@@ -17,8 +17,10 @@ export function TodayView() {
   // An archived habit still shows on days it was logged, so old days stay complete.
   const visible = habits.filter((h) => !h.archived || onDay.has(h.id));
   const yesterday = addDays(today, -1);
-  const missedYesterday = day === today && entries.length > 0 && !entries.some((e) => e.day === yesterday);
-  const recent = lastDays(today, 20);
+  const first = firstDay(entries);
+  // On your first day there is no yesterday to fill in yet.
+  const missedYesterday = day === today && first !== null && first < yesterday && !entries.some((e) => e.day === yesterday);
+  const recent = sinceStart(lastDays(today, 20), first);
   const done = [...onDay.values()].reduce((sum, e) => sum + points(e), 0);
 
   return (
@@ -27,7 +29,7 @@ export function TodayView() {
         <h1>{day === today ? "Today" : day === yesterday ? "Yesterday" : longDate(day)}</h1>
         <p>
           {entries.length > 0
-            ? `You were active ${activeDays(entries, recent)} of the last 20 days.`
+            ? recent.length === 20 ? `You were active ${activeDays(entries, recent)} of the last 20 days.` : `${activeDays(entries, recent)} active ${activeDays(entries, recent) === 1 ? "day" : "days"} since you started. Keep adding to it.`
             : "Tap what you have done today. Every tap adds to your total."}
         </p>
       </header>

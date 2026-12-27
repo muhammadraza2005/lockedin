@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, shortDate, shortDateYear } from "@/lib/dates";
-import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sumOver, withUnit, type RangeId } from "@/lib/stats";
+import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
@@ -48,6 +48,7 @@ export function ProgressView() {
 
   const total = (list: string[]) => used.reduce((sum, g) => sum + sumOver(byGroup.get(g.id)!, list), 0);
   const now = total(days);
+  const counted = sinceStart(days, first).length;
   // Only compare with an earlier period that was logged from its first day.
   const before = days.map((d) => addDays(d, -days.length));
   const comparable = range !== "all" && first !== null && first <= before[0];
@@ -57,7 +58,7 @@ export function ProgressView() {
       <header className="head">
         <h1>Progress</h1>
         <p>
-          {activeDays(entries, days)} of {days.length} days active, {formatNumber(now)} points.
+          {activeDays(entries, days)} of {counted} {counted === 1 ? "day" : "days"} active{counted < days.length && " since you started"}, {formatNumber(now)} points.
           {comparable && ` The ${days.length} days before that: ${formatNumber(total(before))}.`}
         </p>
       </header>

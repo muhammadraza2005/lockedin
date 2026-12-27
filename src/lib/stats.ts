@@ -58,6 +58,12 @@ export function activeDays(entries: Entry[], days: string[]): number {
 export const firstDay = (entries: Entry[]): string | null =>
   entries.reduce<string | null>((min, e) => (min === null || e.day < min ? e.day : min), null);
 
+/**
+ * Drops days before the first log, so someone on day 3 reads "3 of 3 days"
+ * and not "3 of 20". Days from before you started are not days you missed.
+ */
+export const sinceStart = (days: string[], first: string | null) => (first ? days.filter((d) => d >= first) : days);
+
 export type Bucket = { key: string; label: string; days: string[] };
 
 /** Bars per day for short periods, per week or per month once days get too thin. */

@@ -31,6 +31,7 @@ function explain(error: { code?: string; message: string }): string {
     case "same_password": return "That is already your password. Choose a different one.";
     case "over_email_send_rate_limit":
     case "over_request_rate_limit": return "Too many tries. Wait a few minutes, then try again.";
+    case "email_address_not_authorized": return "This app cannot send emails to that address yet. Ask the owner to set up email.";
     case "signup_disabled": return "New accounts are turned off right now.";
     case "email_address_invalid": return "That email address does not look right.";
     default: return error.message || "Something went wrong. Try again.";

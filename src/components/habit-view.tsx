@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { dayNumber, lastDays, longDate, weekStart, daysBetween, weekdayShort } from "@/lib/dates";
-import { buckets, cumulative, firstDay, formatNumber, rangeDays, rawByDay, sumOver, withUnit, type RangeId } from "@/lib/stats";
+import { buckets, cumulative, firstDay, formatNumber, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
@@ -39,6 +39,7 @@ export function HabitView({ id }: { id: string }) {
   const size = bars[0].label.startsWith("Week") ? "week" : days.length > 190 ? "month" : "day";
   const barValues = bars.map((b) => sumOver(raw, b.days));
   const wanted = new Set(days);
+  const counted = Math.max(sinceStart(days, firstDay(own)).length, 1);
   const parts = habit.items.map((item) => ({ item, count: own.filter((e) => wanted.has(e.day) && e.items.includes(item)).length }));
   const grid = lastDays(today, 28 + daysBetween(weekStart(today), today) + 1);
 
@@ -89,12 +90,12 @@ export function HabitView({ id }: { id: string }) {
       {parts.length > 0 && (
         <section className="card">
           <h2>Which ones you do most</h2>
-          <p className="muted">Out of {days.length} days.</p>
+          <p className="muted">Out of {counted} {counted === 1 ? "day" : "days"}.</p>
           <ul className="parts">
             {parts.map(({ item, count }) => (
               <li key={item}>
                 <span>{item}</span>
-                <i><em style={{ width: `${(count / days.length) * 100}%`, background: `var(--c-${color})` }} /></i>
+                <i><em style={{ width: `${(count / counted) * 100}%`, background: `var(--c-${color})` }} /></i>
                 <b>{count}</b>
               </li>
             ))}

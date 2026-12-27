@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
-import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, ticks, withUnit } from "@/lib/stats";
+import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, withUnit } from "@/lib/stats";
 import type { Entry } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
@@ -42,6 +42,11 @@ describe("points", () => {
 describe("periods", () => {
   it("counts a day once however much was logged", () => {
     expect(activeDays([entry(TODAY, 1), entry(TODAY, 1, 1, "x"), entry("2026-12-25", 1), entry("2026-01-01", 1)], lastDays(TODAY, 20))).toBe(2);
+  });
+  it("does not count days before the first log as missed", () => {
+    expect(sinceStart(lastDays(TODAY, 20), "2026-12-25")).toEqual(["2026-12-25", "2026-12-26", "2026-12-27"]);
+    expect(sinceStart(lastDays(TODAY, 20), "2026-01-01")).toHaveLength(20);
+    expect(sinceStart(lastDays(TODAY, 20), null)).toHaveLength(20);
   });
   it("crosses month and year ends", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
