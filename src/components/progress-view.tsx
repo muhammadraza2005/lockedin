@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { addDays, shortDate, shortDateYear } from "@/lib/dates";
+import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sumOver, withUnit, type RangeId } from "@/lib/stats";
+import { BarChart } from "./bar-chart";
+import { ChartTable } from "./chart-table";
+import { LineChart } from "./line-chart";
+import { useStore } from "./store";
+import { Dot, Segmented } from "./ui";
+
+export const MODES = [{ id: "running", label: "All-time total" }, { id: "period", label: "This period only" }] as const;
+export type Mode = (typeof MODES)[number]["id"];
+
+/** Period and counting controls, shared by the combined and single-habit pages. */
+export function Filters({ range, setRange, mode, setMode }: { range: RangeId; setRange: (r: RangeId) => void; mode: Mode; setMode: (m: Mode) => void }) {
+  return (
+    <div className="filters">
+      <Segmented label="Period" options={RANGES} value={range} onChange={setRange} />
+      <Segmented label="Count from" options={MODES} value={mode} onChange={setMode} />
+    </div>
+  );
+}
+
+export const lineLabels = (days: string[]) => {
+  const format = days.length > 300 ? shortDateYear : shortDate;
+  return [`Before ${format(days[0])}`, ...days.map(format)];
+};
+
+export function ProgressView() {
+  const { entries, habits, groups, today, base } = useStore();
+  const [range, setRange] = useState<RangeId>("30");
+  const [mode, setMode] = useState<Mode>("running");
+  const [hidden, setHidden] = useState<string[]>([]);
+
+  const first = useMemo(() => firstDay(entries), [entries]);
+  const days = useMemo(() => rangeDays(range, today, first), [range, today, first]);
+  const byGroup = useMemo(() => pointsByGroup(entries, habits, groups), [entries, habits, groups]);
+
+  const used = groups.filter((g) => habits.some((h) => h.group_id === g.id));
+  const lines = used.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days, mode === "period") }));
+  const shown = lines.filter((l) => !hidden.includes(l.id));
+  const labels = lineLabels(days);
+  const groupsOf = buckets(days);
+  const bars = used.filter((g) => !hidden.includes(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, values: groupsOf.map((b) => sumOver(byGroup.get(g.id)!, b.days)) }));
+  const unit = groupsOf[0].label.startsWith("Week") ? "week" : days.length > 190 ? "month" : "day";
+
+  const total = (list: string[]) => used.reduce((sum, g) => sum + sumOver(byGroup.get(g.id)!, list), 0);
+  const now = total(days);
+  // Only compare with an earlier period that was logged from its first day.
+  const before = days.map((d) => addDays(d, -days.length));
+  const comparable = range !== "all" && first !== null && first <= before[0];
+  const change = now - total(before);
+
+  return (
+    <div>
+      <header className="head">
+        <h1>Progress</h1>
+        <p>
+          {activeDays(entries, days)} of {days.length} days active, {formatNumber(now)} points.
+          {comparable && ` That is ${Math.abs(change) < 0.05 ? "the same as" : `${formatNumber(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than`} the ${days.length} days before.`}
+        </p>
+      </header>
+      <Filters range={range} setRange={setRange} mode={mode} setMode={setMode} />
+
+      <section className="card">
+        <h2>Everything, added up</h2>
+        <p className="muted">A full daily goal is 1 point, so 4 of 5 prayers adds 0.8. Tap a name to hide its line.</p>
+        <div className="legend">
+          {lines.map((l) => (
+            <button key={l.id} aria-pressed={!hidden.includes(l.id)} onClick={() => setHidden((h) => (h.includes(l.id) ? h.filter((x) => x !== l.id) : [...h, l.id]))}>
+              <Dot color={l.color} />{l.name}<b>{formatNumber(l.values[l.values.length - 1])}</b>
+            </button>
+          ))}
+        </div>
+        {shown.length ? (
+          <>
+            <LineChart label="Points added up over time" series={shown} labels={labels} height={340} />
+            <ChartTable first="Up to" columns={shown.map((s) => s.name)} rows={labels.map((label, i) => ({ label, values: shown.map((s) => s.values[i]) }))} />
+          </>
+        ) : (
+          <p className="empty">Every line is hidden. Tap a name above to bring it back.</p>
+        )}
+      </section>
+
+      {bars.length > 0 && (
+        <section className="card">
+          <h2>Points per {unit}</h2>
+          <BarChart label={`Points per ${unit}`} series={bars} labels={groupsOf.map((b) => b.label)} />
+          <ChartTable first={unit[0].toUpperCase() + unit.slice(1)} columns={bars.map((s) => s.name)} rows={groupsOf.map((b, i) => ({ label: b.label, values: bars.map((s) => s.values[i]) }))} />
+        </section>
+      )}
+
+      <h2 className="sub">Each habit on its own</h2>
+      <p className="muted">Real counts here: 4 prayers is 4. Open one for its full chart.</p>
+      <div className="tiles">
+        {used.flatMap((g) => habits.filter((h) => h.group_id === g.id && !h.archived).map((h) => {
+          const raw = rawByDay(entries, h.id);
+          const line = cumulative(raw, days, mode === "period");
+          return (
+            <Link key={h.id} href={`${base}/habit/${h.id}`} className="card tile">
+              <span><Dot color={g.color} />{h.name}</span>
+              <b>{withUnit(sumOver(raw, days), h.unit)}</b>
+              <small>{formatNumber(line[0])} to {formatNumber(line[line.length - 1])}</small>
+              <Spark values={line} color={g.color} />
+            </Link>
+          );
+        }))}
+      </div>
+    </div>
+  );
+}
+
+function Spark({ values, color }: { values: number[]; color: string }) {
+  const [low, high] = [values[0], values[values.length - 1]];
+  const y = (v: number) => (high > low ? 36 - ((v - low) / (high - low)) * 32 : 36);
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
+      <polyline points={values.map((v, i) => `${(i / (values.length - 1)) * 100},${y(v)}`).join(" ")} fill="none" stroke={`var(--c-${color})`} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
+}
