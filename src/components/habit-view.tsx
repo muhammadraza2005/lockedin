@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { dayNumber, lastDays, longDate, weekStart, daysBetween, weekdayShort } from "@/lib/dates";
-import { buckets, cumulative, firstDay, formatNumber, rangeDays, rawByDay, sinceStart, sumOver, withUnit } from "@/lib/stats";
+import { buckets, cumulative, firstDay, formatNumber, RANGES, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
-import { lineLabels, useFilters } from "./progress-view";
+import { lineLabels } from "./progress-view";
 import { useStore } from "./store";
-import { Dot } from "./ui";
+import { Dot, Segmented } from "./ui";
 
 export function HabitView({ id }: { id: string }) {
   const { entries, habits, groups, today, base, setDay } = useStore();
@@ -18,7 +19,7 @@ export function HabitView({ id }: { id: string }) {
   const habit = habits.find((h) => h.id === id);
   const own = entries.filter((e) => e.habit_id === id);
   const first = firstDay(own);
-  const { range, fromZero, bar } = useFilters(today, first);
+  const [range, setRange] = useState<RangeId>("7");
 
   if (!habit)
     return (
@@ -31,7 +32,7 @@ export function HabitView({ id }: { id: string }) {
   const raw = rawByDay(own, id);
   const color = groups.find((g) => g.id === habit.group_id)?.color ?? "ink";
   const days = rangeDays(range, today, first);
-  const line = cumulative(raw, days, fromZero);
+  const line = cumulative(raw, days);
   const labels = lineLabels(days);
   // Yes-or-no habits read better as "times per week" than as a row of ones.
   const bars = buckets(days, habit.kind === "check" ? "week" : "day");
@@ -49,7 +50,7 @@ export function HabitView({ id }: { id: string }) {
         <h1><Dot color={color} />{habit.name}</h1>
         <p>{withUnit(sumOver(raw, days), habit.unit)} in {range === "all" ? "total" : `the last ${days.length} days`}, on {days.filter((d) => raw.has(d)).length} different days.</p>
       </header>
-      {bar}
+      <div className="filters"><Segmented label="Period" options={RANGES} value={range} onChange={setRange} /></div>
 
       <section className="card">
         <h2>{formatNumber(line[0])} to {formatNumber(line[line.length - 1])}</h2>

@@ -304,4 +304,4 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
-.later { margin-bottom: 18px; }
+

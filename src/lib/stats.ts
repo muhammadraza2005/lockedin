@@ -1,4 +1,4 @@
-import { addDays, daysBetween, monthYear, shortDate, weekStart } from "./dates";
+import { daysBetween, lastDays, monthYear, shortDate, weekStart } from "./dates";
 import type { Entry, Group, Habit } from "./types";
 
 /** Day -> amount. Days with nothing logged are simply missing. */
@@ -35,14 +35,12 @@ export const sumOver = (values: DayValues, days: string[]) =>
   tidy(days.reduce((sum, day) => sum + (values.get(day) ?? 0), 0));
 
 /**
- * The rising line. It has one more point than there are days: the first is where
- * you stood before the period began, so "103 to 120" shows exactly what you added.
- * `fromZero` drops the earlier total and shows only this period, "0 to 17".
+ * The rising line. It always starts at 0, so its end is exactly what was done in
+ * these days. It has one more point than there are days: the first is the start.
  */
-export function cumulative(values: DayValues, days: string[], fromZero: boolean): number[] {
+export function cumulative(values: DayValues, days: string[]): number[] {
   let total = 0;
-  if (!fromZero) for (const [day, value] of values) if (day < days[0]) total += value;
-  const line = [tidy(total)];
+  const line = [0];
   for (const day of days) {
     total += values.get(day) ?? 0;
     line.push(tidy(total));
@@ -95,35 +93,15 @@ export function buckets(days: string[], minimum: "day" | "week" = "day"): Bucket
 }
 
 export const RANGES = [
-  { id: "5", label: "5 days" },
   { id: "7", label: "7 days" },
-  { id: "30", label: "30 days" },
-  { id: "90", label: "90 days" },
-  { id: "365", label: "1 year" },
   { id: "all", label: "All" },
 ] as const;
 export type RangeId = (typeof RANGES)[number]["id"];
 
-/** Days from the first log to today, both included. */
-const historyLength = (today: string, first: string | null) => (first ? daysBetween(first, today) + 1 : 0);
-
-/**
- * Only the periods that would change something. With 12 days of history, "30 days"
- * and "1 year" would show the same chart as "All", so they stay hidden until there
- * is enough history for them.
- */
-export const usefulRanges = (today: string, first: string | null) =>
-  RANGES.filter((r) => r.id === "all" || Number(r.id) < historyLength(today, first));
-
-/** The chosen period if it is still useful, otherwise 30 days, otherwise everything. */
-export function pickRange(chosen: RangeId | null, useful: readonly { id: RangeId }[]): RangeId {
-  const has = (id: RangeId | null) => useful.some((r) => r.id === id);
-  return has(chosen) ? chosen! : has("30") ? "30" : "all";
-}
-
+/** The last 7 days, or every day since the first log. Never fewer than 7, so a new chart has room. */
 export function rangeDays(range: RangeId, today: string, first: string | null): string[] {
-  const count = range === "all" ? Math.max(historyLength(today, first), 5) : Number(range);
-  return Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));
+  const history = first ? daysBetween(first, today) + 1 : 0;
+  return lastDays(today, range === "all" ? Math.max(history, 7) : 7);
 }
 
 /** Round axis ticks that cover min to max, such as 100, 105, 110, 115, 120. */

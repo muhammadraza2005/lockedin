@@ -13,7 +13,7 @@ export default function Home() {
   const { entries, habits, groups } = demoData(END);
   const byGroup = pointsByGroup(entries, habits, groups);
   const days = lastDays(END, 45);
-  const series = groups.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days, true) }));
+  const series = groups.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days) }));
   return (
     <>
       <header className="top">

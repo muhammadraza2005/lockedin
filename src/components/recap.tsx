@@ -7,12 +7,12 @@ import { activeDays, firstDay, formatNumber, rawByDay, sinceStart, sumOver, with
 import { useStore } from "./store";
 import { Dot, Segmented } from "./ui";
 
-const WINDOWS = [{ id: "5", label: "5 days" }, { id: "20", label: "20 days" }, { id: "30", label: "30 days" }] as const;
+const WINDOWS = [{ id: "7", label: "7 days" }, { id: "20", label: "20 days" }, { id: "30", label: "30 days" }] as const;
 
 /** "Look what the last 20 days added up to", so one missed day stays in proportion. */
 export function Recap() {
   const { entries, habits, groups, today, base } = useStore();
-  const [chosen, setSize] = useState<"5" | "20" | "30">("20");
+  const [chosen, setSize] = useState<"7" | "20" | "30">("20");
   // Offer sizes up to the first one that covers all history. Bigger ones would look the same.
   const first = firstDay(entries);
   const history = first ? daysBetween(first, today) + 1 : 0;

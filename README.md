@@ -7,9 +7,8 @@ One website for phone and laptop. On a phone it installs to the home screen and 
 ## What it does
 
 - **Today:** tick prayers by name, tap habits done, or enter a number. Fill in any earlier day.
-- **What you have done:** active days and totals over the last 5, 20 or 30 days.
-- **Progress:** one rising line per group, over 5 days up to all time.
-  - *All-time total* reads "103 to 120". *This period only* reads "0 to 17".
+- **What you have done:** active days and totals over the last 7, 20 or 30 days.
+- **Progress:** one rising line per group, over the last 7 days or all time, always from 0.
   - On the combined chart a full daily goal is 1 point, so 4 of 5 prayers adds 0.8. On the prayer page it is 4.
 - **Habits:** add, edit, reorder, archive or delete habits and groups, and choose line colors.
 - **Settings:** light and dark theme, CSV download, password change, account deletion.

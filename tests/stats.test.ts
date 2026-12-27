@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
-import { activeDays, buckets, cumulative, pickRange, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, usefulRanges, withUnit } from "@/lib/stats";
+import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withUnit } from "@/lib/stats";
 import type { Entry } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
@@ -12,14 +12,14 @@ describe("cumulative", () => {
   const values = rawByDay([entry("2026-11-01", 103, 200), ...[5, 3, 0, 4, 5].map((v, i) => entry(addDays(TODAY, i - 4), v))], "p");
   const days = lastDays(TODAY, 5);
 
-  it("goes from 103 to 120 as a running total", () => {
-    expect(cumulative(values, days, false)).toEqual([103, 108, 111, 111, 115, 120]);
+  it("goes from 0 to 17, leaving out the 103 from before", () => {
+    expect(cumulative(values, days)).toEqual([0, 5, 8, 8, 12, 17]);
   });
-  it("goes from 0 to 17 when only counting the period", () => {
-    expect(cumulative(values, days, true)).toEqual([0, 5, 8, 8, 12, 17]);
+  it("shows the full 120 over all time", () => {
+    expect(cumulative(values, rangeDays("all", TODAY, "2026-11-01")).at(-1)).toBe(120);
   });
   it("never goes down on a missed day", () => {
-    const line = cumulative(values, lastDays(TODAY, 90), false);
+    const line = cumulative(values, lastDays(TODAY, 90));
     expect(line.every((v, i) => i === 0 || v >= line[i - 1])).toBe(true);
   });
 });
@@ -64,23 +64,10 @@ describe("periods", () => {
       expect(Math.abs(result.length - count)).toBeLessThanOrEqual(1);
     }
   });
-  it("starts All at the first log", () => expect(rangeDays("all", TODAY, "2026-12-18")).toHaveLength(10));
-});
-
-describe("which periods are offered", () => {
-  const ids = (days: number) => usefulRanges(TODAY, addDays(TODAY, 1 - days)).map((r) => r.id);
-  it("only offers periods that would change the chart", () => {
-    expect(ids(1)).toEqual(["all"]);
-    expect(ids(5)).toEqual(["all"]);
-    expect(ids(6)).toEqual(["5", "all"]);
-    expect(ids(31)).toEqual(["5", "7", "30", "all"]);
-    expect(ids(400)).toEqual(["5", "7", "30", "90", "365", "all"]);
-    expect(usefulRanges(TODAY, null).map((r) => r.id)).toEqual(["all"]);
-  });
-  it("starts on 30 days once there is enough history, and on All before that", () => {
-    expect(pickRange(null, usefulRanges(TODAY, "2026-12-20"))).toBe("all");
-    expect(pickRange(null, usefulRanges(TODAY, "2026-10-01"))).toBe("30");
-    expect(pickRange("5", usefulRanges(TODAY, "2026-10-01"))).toBe("5");
+  it("covers 7 days, or everything since the first log", () => {
+    expect(rangeDays("7", TODAY, "2026-01-01")).toHaveLength(7);
+    expect(rangeDays("all", TODAY, "2026-12-18")).toHaveLength(10);
+    expect(rangeDays("all", TODAY, TODAY)).toHaveLength(7);
   });
 });
 
