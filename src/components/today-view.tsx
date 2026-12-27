@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import { useState } from "react";
+import { cssColor, cssOnColor } from "@/lib/color";
 import { addDays, dayNumber, lastDays, longDate, shortDate, weekdayShort } from "@/lib/dates";
 import { activeDays, firstDay, formatNumber, points, sinceStart, tidy, withUnit } from "@/lib/stats";
 import type { Entry, Group, Habit } from "@/lib/types";
@@ -108,7 +109,7 @@ function GroupCard({ group, habits, onDay, day }: { group: Group; habits: Habit[
   };
   const score = habits.reduce((sum, h) => sum + (onDay.has(h.id) ? points(onDay.get(h.id)!) : 0), 0);
   return (
-    <section className="card group" style={{ "--tone": `var(--c-${group.color})`, "--on-tone": `var(--on-${group.color})` } as React.CSSProperties} aria-label={group.name}>
+    <section className="card group" style={{ "--tone": cssColor(group.color), "--on-tone": cssOnColor(group.color) } as React.CSSProperties} aria-label={group.name}>
       <h2>
         <button aria-expanded={open} onClick={fold}>
           <Dot color={group.color} />

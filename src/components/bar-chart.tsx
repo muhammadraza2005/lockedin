@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cssColor } from "@/lib/color";
 import { formatNumber, tidy, ticks } from "@/lib/stats";
 import type { Color } from "@/lib/types";
 import { Tooltip } from "./line-chart";
@@ -76,7 +77,7 @@ export function BarChart({ label, series, labels, goal, height = 220 }: {
                 const from = below;
                 below += s.values[i];
                 const h = y(from) - y(below) - (n > 0 ? GAP : 0);
-                return h > 0 && <path key={s.id} d={bar(cx - thick / 2, y(below), thick, h, n === parts.length - 1)} fill={`var(--c-${s.color})`} />;
+                return h > 0 && <path key={s.id} d={bar(cx - thick / 2, y(below), thick, h, n === parts.length - 1)} fill={cssColor(s.color)} />;
               })}
               {i % every === 0 && <text x={Math.min(Math.max(cx, left + 18), width - 34)} y={height - 6} textAnchor="middle">{name.replace("Week of ", "")}</text>}
               <rect x={left + slot * i} y={0} width={slot} height={height - BOTTOM} fill="transparent" onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)} />

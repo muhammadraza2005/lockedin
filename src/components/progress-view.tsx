@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { cssColor } from "@/lib/color";
+import type { Color } from "@/lib/types";
 import { addDays, shortDate, shortDateYear } from "@/lib/dates";
 import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sinceStart, sumOver, togglePick, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
@@ -104,12 +106,12 @@ export function ProgressView() {
   );
 }
 
-function Spark({ values, color }: { values: number[]; color: string }) {
+function Spark({ values, color }: { values: number[]; color: Color }) {
   const [low, high] = [values[0], values[values.length - 1]];
   const y = (v: number) => (high > low ? 36 - ((v - low) / (high - low)) * 32 : 36);
   return (
     <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
-      <polyline points={values.map((v, i) => `${(i / (values.length - 1)) * 100},${y(v)}`).join(" ")} fill="none" stroke={`var(--c-${color})`} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <polyline points={values.map((v, i) => `${(i / (values.length - 1)) * 100},${y(v)}`).join(" ")} fill="none" stroke={cssColor(color)} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
 }

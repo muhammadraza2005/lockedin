@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
+import { cssColor } from "@/lib/color";
 import { dayNumber, lastDays, longDate, weekStart, daysBetween, weekdayShort } from "@/lib/dates";
 import { buckets, cumulative, firstDay, formatNumber, RANGES, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
@@ -76,7 +77,7 @@ export function HabitView({ id }: { id: string }) {
               const value = raw.get(d) ?? 0;
               return (
                 <button key={d} aria-label={`${longDate(d)}: ${withUnit(value, habit.unit)}`}
-                  style={{ "--fill": `color-mix(in srgb, var(--c-${color}) ${value ? 18 + Math.min(value / habit.goal, 1) * 34 : 0}%, var(--tile))` } as React.CSSProperties}
+                  style={{ "--fill": `color-mix(in srgb, ${cssColor(color)} ${value ? 18 + Math.min(value / habit.goal, 1) * 34 : 0}%, var(--tile))` } as React.CSSProperties}
                   onClick={() => { setDay(d); router.push(base); }}>
                   <small>{dayNumber(d)}</small>
                   <b>{value ? formatNumber(value) : ""}</b>
@@ -95,7 +96,7 @@ export function HabitView({ id }: { id: string }) {
             {parts.map(({ item, count }) => (
               <li key={item}>
                 <span>{item}</span>
-                <i><em style={{ width: `${(count / counted) * 100}%`, background: `var(--c-${color})` }} /></i>
+                <i><em style={{ width: `${(count / counted) * 100}%`, background: cssColor(color) }} /></i>
                 <b>{count}</b>
               </li>
             ))}

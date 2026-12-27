@@ -3,8 +3,10 @@
 import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/lib/catalog";
+import { difference, nextColor } from "@/lib/color";
 import { withUnit } from "@/lib/stats";
-import { COLORS, type Group, type Habit, type Kind } from "@/lib/types";
+import { type Group, type Habit, type Kind } from "@/lib/types";
+import { ColorPicker } from "./color-picker";
 import { useStore } from "./store";
 import { Dialog, Dot, Segmented } from "./ui";
 
@@ -75,7 +77,7 @@ export function ManageView() {
           </section>
         );
       })}
-      <button className="btn" onClick={() => setEditing({ type: "group", isNew: true, group: { id: newId(), name: "", color: COLORS.find((c) => !groups.some((g) => g.color === c)) ?? "blue", position: end(groups) } })}>
+      <button className="btn" onClick={() => setEditing({ type: "group", isNew: true, group: { id: newId(), name: "", color: nextColor(groups.map((g) => g.color)), position: end(groups) } })}>
         Add a group
       </button>
 
@@ -187,16 +189,19 @@ function HabitForm({ habit, isNew, onClose }: { habit: Habit; isNew: boolean; on
 }
 
 function GroupForm({ group, isNew, onClose }: { group: Group; isNew: boolean; onClose: () => void }) {
-  const { habits, saveGroups, removeGroup } = useStore();
+  const { groups, habits, saveGroups, removeGroup } = useStore();
   const [name, setName] = useState(group.name);
   const [color, setColor] = useState(group.color);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const inside = habits.filter((h) => h.group_id === group.id).length;
+  const alike = groups.find((g) => g.id !== group.id && difference(g.color, color) < 0.08);
   const run = async (work: Promise<boolean>) => {
     setBusy(true);
-    if (await work) onClose();
-    else setBusy(false);
+    setProblem("");
+    if (await work) return onClose();
+    setBusy(false);
+    setProblem(`Could not save. Check your connection and try again.${color.startsWith("#") ? " If it keeps failing, pick a ready-made color." : ""}`);
   };
   return (
     <Dialog title={isNew ? "New group" : "Edit group"} onClose={onClose}>
@@ -207,9 +212,8 @@ function GroupForm({ group, isNew, onClose }: { group: Group; isNew: boolean; on
       }}>
         <label>Name<input value={name} maxLength={40} autoFocus onChange={(e) => setName(e.target.value)} /></label>
         <div className="field"><span>Line color</span>
-          <div className="colors" role="group" aria-label="Line color">
-            {COLORS.map((c) => <button key={c} type="button" aria-label={c === "ink" ? "black" : c} aria-pressed={c === color} style={{ background: `var(--c-${c})` }} onClick={() => setColor(c)} />)}
-          </div>
+          <ColorPicker value={color} onChange={setColor} />
+          {alike && <p className="muted" role="status">This looks a lot like {alike.name}. A different color is easier to tell apart.</p>}
         </div>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="actions">

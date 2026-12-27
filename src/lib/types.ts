@@ -1,5 +1,7 @@
 export const COLORS = ["blue", "ink", "green", "orange", "pink"] as const;
-export type Color = (typeof COLORS)[number];
+export type Preset = (typeof COLORS)[number];
+/** A ready-made color, or any color from the wheel as #rrggbb. */
+export type Color = Preset | `#${string}`;
 
 export type Kind = "check" | "count" | "checklist";
 

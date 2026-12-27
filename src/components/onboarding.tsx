@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cssColor, cssOnColor } from "@/lib/color";
 import { buildFromCatalog, CATALOG } from "@/lib/catalog";
 import { useStore } from "./store";
 import { Dot } from "./ui";
@@ -27,7 +28,7 @@ export function Onboarding() {
         <p>Pick what matters now. You can add your own, rename or remove any of these later.</p>
       </header>
       {CATALOG.map((g) => (
-        <section key={g.name} className="card group" style={{ "--tone": `var(--c-${g.color})`, "--on-tone": `var(--on-${g.color})` } as React.CSSProperties}>
+        <section key={g.name} className="card group" style={{ "--tone": cssColor(g.color), "--on-tone": cssOnColor(g.color) } as React.CSSProperties}>
           <h2><Dot color={g.color} />{g.name}</h2>
           <div className="chips">
             {g.habits.map((h) => <button key={h.name} aria-pressed={chosen.has(h.name)} onClick={() => toggle(h.name)}>{h.name}</button>)}

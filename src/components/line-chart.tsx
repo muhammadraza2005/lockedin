@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cssColor } from "@/lib/color";
 import { formatNumber, ticks } from "@/lib/stats";
 import type { Color } from "@/lib/types";
 import { useWidth } from "./use-width";
@@ -79,15 +80,15 @@ export function LineChart({ label, series, labels, height = 300 }: Props) {
         {series.length === 1 && (
           <path
             d={`M${x(0)},${y(low)} ${series[0].values.map((v, i) => `L${x(i)},${y(v)}`).join(" ")} L${x(last)},${y(low)} Z`}
-            fill={`var(--c-${series[0].color})`}
+            fill={cssColor(series[0].color)}
             opacity={0.1}
           />
         )}
         {shown !== null && <line x1={x(shown)} x2={x(shown)} y1={TOP} y2={height - BOTTOM} className="cross" />}
         {series.map((s) => (
           <g key={s.id}>
-            <polyline points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={`var(--c-${s.color})`} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={x(shown ?? last)} cy={y(s.values[shown ?? last])} r={5} fill={`var(--c-${s.color})`} className="dot" />
+            <polyline points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={cssColor(s.color)} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={x(shown ?? last)} cy={y(s.values[shown ?? last])} r={5} fill={cssColor(s.color)} className="dot" />
           </g>
         ))}
         {roomy && ends.map((e) => (
@@ -112,7 +113,7 @@ export function Tooltip({ x, width, title, rows }: { x: number; width: number; t
       <p>{title}</p>
       {rows.map((r) => (
         <div key={r.id}>
-          <i style={{ background: `var(--c-${r.color})` }} />
+          <i style={{ background: cssColor(r.color) }} />
           <strong>{r.value}</strong>
           <span>{r.name}</span>
         </div>

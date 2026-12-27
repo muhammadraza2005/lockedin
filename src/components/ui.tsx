@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { cssColor } from "@/lib/color";
+import type { Color } from "@/lib/types";
 
 /** A row of options where exactly one is on. */
 export function Segmented<T extends string>({ label, options, value, onChange }: {
@@ -35,4 +37,4 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   );
 }
 
-export const Dot = ({ color }: { color: string }) => <i className="swatch" style={{ background: `var(--c-${color})` }} />;
+export const Dot = ({ color }: { color: Color }) => <i className="swatch" style={{ background: cssColor(color) }} />;
