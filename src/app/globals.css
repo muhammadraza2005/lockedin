@@ -235,6 +235,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .auth { display: grid; justify-items: center; align-content: center; gap: 22px; min-height: 100dvh; padding: 24px; }
 .auth .card { display: grid; gap: 20px; width: min(420px, 100%); padding: 28px; }
 .auth h1 { font-size: 30px; }
+.auth .btn { gap: 10px; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .auth .nudge { margin: 0; font-size: 14.5px; }
 
 /* Landing */

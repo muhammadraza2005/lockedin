@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isConfigured } from "@/lib/supabase/env";
+import { GoogleButton } from "./google-button";
 import { Logo } from "./logo";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
@@ -17,6 +18,7 @@ const TEXT: Record<Mode, { title: string; button: string }> = {
 
 const NOTICES: Record<string, string> = {
   "confirm-link": "That link could not sign you in here. If you opened it on another device, your email may already be confirmed, so try logging in.",
+  google: "Google login was not finished. Try again, or use your email.",
   "reset-link": "That reset link did not work. Ask for a new one and open it on this same device and browser.",
 };
 
@@ -32,13 +34,14 @@ function explain(error: { code?: string; message: string }): string {
     case "over_email_send_rate_limit":
     case "over_request_rate_limit": return "Too many tries. Wait a few minutes, then try again.";
     case "email_address_not_authorized": return "This app cannot send emails to that address yet. Ask the owner to set up email.";
+    case "email_provider_disabled": return "Email login is switched off right now.";
     case "signup_disabled": return "New accounts are turned off right now.";
     case "email_address_invalid": return "That email address does not look right.";
     default: return error.message || "Something went wrong. Try again.";
   }
 }
 
-export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
+export function AuthForm({ mode, notice, google = false }: { mode: Mode; notice?: string; google?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState("");
@@ -89,6 +92,12 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
         ) : (
           <form onSubmit={submit}>
             {notice && NOTICES[notice] && <p className="nudge">{NOTICES[notice]}</p>}
+            {google && (
+              <>
+                <GoogleButton onProblem={setProblem} />
+                <p className="or">or use your email</p>
+              </>
+            )}
             {mode !== "reset" && <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
             {mode !== "forgot" && (
               <label>{mode === "reset" ? "New password" : "Password"}

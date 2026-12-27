@@ -7,6 +7,11 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!isConfigured) return response;
 
+  // If Supabase does not have /auth/confirm on its list of approved addresses, it
+  // sends people to the home page instead. Finish the login rather than losing it.
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code"))
+    return NextResponse.redirect(new URL(`/auth/confirm${request.nextUrl.search}`, request.url));
+
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),

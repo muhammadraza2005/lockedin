@@ -44,6 +44,15 @@ npm run dev
 
 Supabase's built-in email service is for testing: it has a low hourly limit and only sends to members of your Supabase team. Before other people sign up, either connect your own SMTP service under **Authentication > Emails**, or turn off **Confirm email** under **Authentication > Sign In / Providers > Email**. With confirmation off, people can sign up with an address they do not own.
 
+### 6. Google login (optional)
+
+The **Continue with Google** button appears by itself once Google is switched on in Supabase, within a minute or two.
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), create a **Web application** client.
+2. **Authorized JavaScript origins:** your Vercel address, and `http://localhost:3000`.
+3. **Authorized redirect URIs:** the callback address shown on the Google page in Supabase, `https://your-project-ref.supabase.co/auth/v1/callback`.
+4. In Supabase, open **Authentication > Sign In / Providers > Google**, switch it on, and paste the Client ID and Client Secret. The secret belongs only there, never in this code.
+
 ## Put it on a phone
 
 - **Android, in Chrome:** menu, then **Add to Home screen**.
