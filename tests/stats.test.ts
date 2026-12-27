@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
-import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withUnit } from "@/lib/stats";
+import { activeDays, buckets, cumulative, pickRange, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, usefulRanges, withUnit } from "@/lib/stats";
 import type { Entry } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
@@ -65,6 +65,23 @@ describe("periods", () => {
     }
   });
   it("starts All at the first log", () => expect(rangeDays("all", TODAY, "2026-12-18")).toHaveLength(10));
+});
+
+describe("which periods are offered", () => {
+  const ids = (days: number) => usefulRanges(TODAY, addDays(TODAY, 1 - days)).map((r) => r.id);
+  it("only offers periods that would change the chart", () => {
+    expect(ids(1)).toEqual(["all"]);
+    expect(ids(5)).toEqual(["all"]);
+    expect(ids(6)).toEqual(["5", "all"]);
+    expect(ids(31)).toEqual(["5", "7", "30", "all"]);
+    expect(ids(400)).toEqual(["5", "7", "30", "90", "365", "all"]);
+    expect(usefulRanges(TODAY, null).map((r) => r.id)).toEqual(["all"]);
+  });
+  it("starts on 30 days once there is enough history, and on All before that", () => {
+    expect(pickRange(null, usefulRanges(TODAY, "2026-12-20"))).toBe("all");
+    expect(pickRange(null, usefulRanges(TODAY, "2026-10-01"))).toBe("30");
+    expect(pickRange("5", usefulRanges(TODAY, "2026-10-01"))).toBe("5");
+  });
 });
 
 describe("tapping names on the chart", () => {

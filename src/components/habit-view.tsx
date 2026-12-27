@@ -3,22 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
 import { dayNumber, lastDays, longDate, weekStart, daysBetween, weekdayShort } from "@/lib/dates";
-import { buckets, cumulative, firstDay, formatNumber, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
+import { buckets, cumulative, firstDay, formatNumber, rangeDays, rawByDay, sinceStart, sumOver, withUnit } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
-import { Filters, lineLabels, type Mode } from "./progress-view";
+import { lineLabels, useFilters } from "./progress-view";
 import { useStore } from "./store";
 import { Dot } from "./ui";
 
 export function HabitView({ id }: { id: string }) {
   const { entries, habits, groups, today, base, setDay } = useStore();
   const router = useRouter();
-  const [range, setRange] = useState<RangeId>("30");
-  const [mode, setMode] = useState<Mode>("running");
   const habit = habits.find((h) => h.id === id);
+  const own = entries.filter((e) => e.habit_id === id);
+  const first = firstDay(own);
+  const { range, fromZero, bar } = useFilters(today, first);
 
   if (!habit)
     return (
@@ -28,18 +28,17 @@ export function HabitView({ id }: { id: string }) {
       </div>
     );
 
-  const own = entries.filter((e) => e.habit_id === id);
   const raw = rawByDay(own, id);
   const color = groups.find((g) => g.id === habit.group_id)?.color ?? "ink";
-  const days = rangeDays(range, today, firstDay(own));
-  const line = cumulative(raw, days, mode === "period");
+  const days = rangeDays(range, today, first);
+  const line = cumulative(raw, days, fromZero);
   const labels = lineLabels(days);
   // Yes-or-no habits read better as "times per week" than as a row of ones.
   const bars = buckets(days, habit.kind === "check" ? "week" : "day");
   const size = bars[0].label.startsWith("Week") ? "week" : days.length > 190 ? "month" : "day";
   const barValues = bars.map((b) => sumOver(raw, b.days));
   const wanted = new Set(days);
-  const counted = Math.max(sinceStart(days, firstDay(own)).length, 1);
+  const counted = Math.max(sinceStart(days, first).length, 1);
   const parts = habit.items.map((item) => ({ item, count: own.filter((e) => wanted.has(e.day) && e.items.includes(item)).length }));
   const grid = lastDays(today, 28 + daysBetween(weekStart(today), today) + 1);
 
@@ -50,7 +49,7 @@ export function HabitView({ id }: { id: string }) {
         <h1><Dot color={color} />{habit.name}</h1>
         <p>{withUnit(sumOver(raw, days), habit.unit)} in {range === "all" ? "total" : `the last ${days.length} days`}, on {days.filter((d) => raw.has(d)).length} different days.</p>
       </header>
-      <Filters range={range} setRange={setRange} mode={mode} setMode={setMode} />
+      {bar}
 
       <section className="card">
         <h2>{formatNumber(line[0])} to {formatNumber(line[line.length - 1])}</h2>

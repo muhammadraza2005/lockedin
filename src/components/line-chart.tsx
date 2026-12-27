@@ -56,8 +56,9 @@ export function LineChart({ label, series, labels, height = 300 }: Props) {
         tabIndex={0}
         onPointerMove={(e) => point(e.clientX, e.currentTarget.getBoundingClientRect())}
         onPointerDown={(e) => point(e.clientX, e.currentTarget.getBoundingClientRect())}
-        onPointerLeave={() => setActive(null)}
-        onFocus={() => setActive((i) => i ?? last)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+        // Only when reached with the keyboard. A tap also focuses, and must keep its own day.
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setActive((i) => i ?? last)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
           const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];

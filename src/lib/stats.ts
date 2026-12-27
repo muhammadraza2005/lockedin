@@ -104,8 +104,25 @@ export const RANGES = [
 ] as const;
 export type RangeId = (typeof RANGES)[number]["id"];
 
+/** Days from the first log to today, both included. */
+const historyLength = (today: string, first: string | null) => (first ? daysBetween(first, today) + 1 : 0);
+
+/**
+ * Only the periods that would change something. With 12 days of history, "30 days"
+ * and "1 year" would show the same chart as "All", so they stay hidden until there
+ * is enough history for them.
+ */
+export const usefulRanges = (today: string, first: string | null) =>
+  RANGES.filter((r) => r.id === "all" || Number(r.id) < historyLength(today, first));
+
+/** The chosen period if it is still useful, otherwise 30 days, otherwise everything. */
+export function pickRange(chosen: RangeId | null, useful: readonly { id: RangeId }[]): RangeId {
+  const has = (id: RangeId | null) => useful.some((r) => r.id === id);
+  return has(chosen) ? chosen! : has("30") ? "30" : "all";
+}
+
 export function rangeDays(range: RangeId, today: string, first: string | null): string[] {
-  const count = range === "all" ? Math.max(first ? daysBetween(first, today) + 1 : 1, 5) : Number(range);
+  const count = range === "all" ? Math.max(historyLength(today, first), 5) : Number(range);
   return Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));
 }
 

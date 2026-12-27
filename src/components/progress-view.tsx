@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, shortDate, shortDateYear } from "@/lib/dates";
-import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sinceStart, sumOver, togglePick, withUnit, type RangeId } from "@/lib/stats";
+import { activeDays, buckets, cumulative, firstDay, formatNumber, pickRange, pointsByGroup, rangeDays, rawByDay, sinceStart, sumOver, togglePick, usefulRanges, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
@@ -13,14 +13,25 @@ import { Dot, Segmented } from "./ui";
 export const MODES = [{ id: "running", label: "All-time total" }, { id: "period", label: "This period only" }] as const;
 export type Mode = (typeof MODES)[number]["id"];
 
-/** Period and counting controls, shared by the combined and single-habit pages. */
-export function Filters({ range, setRange, mode, setMode }: { range: RangeId; setRange: (r: RangeId) => void; mode: Mode; setMode: (m: Mode) => void }) {
-  return (
-    <div className="filters">
-      <Segmented label="Period" options={RANGES} value={range} onChange={setRange} />
-      <Segmented label="Count from" options={MODES} value={mode} onChange={setMode} />
-    </div>
-  );
+/**
+ * Period and counting choices, shared by the combined and single-habit pages.
+ * A choice that would not change the chart is not offered at all.
+ */
+export function useFilters(today: string, first: string | null) {
+  const [chosen, setChosen] = useState<RangeId | null>(null);
+  const [mode, setMode] = useState<Mode>("running");
+  const useful = usefulRanges(today, first);
+  const range = pickRange(chosen, useful);
+  const bar =
+    useful.length > 1 ? (
+      <div className="filters">
+        <Segmented label="Period" options={useful} value={range} onChange={setChosen} />
+        {range !== "all" && <Segmented label="Start the line from" options={MODES} value={mode} onChange={setMode} />}
+      </div>
+    ) : (
+      <p className="muted later">Choices like 5 days and 30 days appear here once you have logged for longer.</p>
+    );
+  return { range, fromZero: mode === "period" && range !== "all", bar };
 }
 
 export const lineLabels = (days: string[]) => {
@@ -30,17 +41,16 @@ export const lineLabels = (days: string[]) => {
 
 export function ProgressView() {
   const { entries, habits, groups, today, base } = useStore();
-  const [range, setRange] = useState<RangeId>("30");
-  const [mode, setMode] = useState<Mode>("running");
   // Groups the user tapped. Empty means show them all.
   const [picked, setPicked] = useState<string[]>([]);
 
   const first = useMemo(() => firstDay(entries), [entries]);
+  const { range, fromZero, bar } = useFilters(today, first);
   const days = useMemo(() => rangeDays(range, today, first), [range, today, first]);
   const byGroup = useMemo(() => pointsByGroup(entries, habits, groups), [entries, habits, groups]);
 
   const used = groups.filter((g) => habits.some((h) => h.group_id === g.id));
-  const lines = used.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days, mode === "period") }));
+  const lines = used.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days, fromZero) }));
   const isShown = (id: string) => picked.length === 0 || picked.includes(id);
   const shown = lines.filter((l) => isShown(l.id));
   const labels = lineLabels(days);
@@ -55,6 +65,16 @@ export function ProgressView() {
   const before = days.map((d) => addDays(d, -days.length));
   const comparable = range !== "all" && first !== null && first <= before[0];
 
+  // Flat lines at zero say nothing, so point to the one thing that helps.
+  if (!entries.length)
+    return (
+      <div className="state">
+        <h1>Your chart starts with one tap</h1>
+        <p>Log something today and your first line appears here.</p>
+        <Link href={base} className="btn green">Log today</Link>
+      </div>
+    );
+
   return (
     <div>
       <header className="head">
@@ -64,7 +84,7 @@ export function ProgressView() {
           {comparable && ` The ${days.length} days before that: ${formatNumber(total(before))}.`}
         </p>
       </header>
-      <Filters range={range} setRange={setRange} mode={mode} setMode={setMode} />
+      {bar}
 
       <section className="card">
         <h2>Everything, added up</h2>
@@ -94,7 +114,7 @@ export function ProgressView() {
       <div className="tiles">
         {used.flatMap((g) => habits.filter((h) => h.group_id === g.id && !h.archived).map((h) => {
           const raw = rawByDay(entries, h.id);
-          const line = cumulative(raw, days, mode === "period");
+          const line = cumulative(raw, days, fromZero);
           return (
             <Link key={h.id} href={`${base}/habit/${h.id}`} className="card tile">
               <span><Dot color={g.color} />{h.name}</span>

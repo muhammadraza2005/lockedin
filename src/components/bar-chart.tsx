@@ -50,8 +50,8 @@ export function BarChart({ label, series, labels, goal, height = 220 }: {
         role="img"
         aria-label={`${label}. Highest: ${formatNumber(totals[best])}, ${labels[best]}.`}
         tabIndex={0}
-        onPointerLeave={() => setActive(null)}
-        onFocus={() => setActive((i) => i ?? labels.length - 1)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setActive((i) => i ?? labels.length - 1)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
           const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
