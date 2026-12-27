@@ -185,7 +185,7 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
     [data, actions, mode, email, today, day, log],
   );
 
-  if (failed && !store)
+  if (failed && !data)
     return (
       <div className="state" role="alert">
         <h1>Your data did not load</h1>
@@ -202,7 +202,7 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
       </div>
     );
 
-  if (!store)
+  if (!data)
     return (
       <div className="state" role="status">
         <p>Loading your days</p>

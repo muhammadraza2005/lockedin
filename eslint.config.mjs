@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Logging in or out must reload the page, so the server sees the new session
+    // and nothing from the previous account stays in memory.
+    rules: { "@next/next/no-location-assign-relative-destination": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
