@@ -7,11 +7,12 @@ export type DayValues = Map<string, number>;
 /** Removes float noise, so 0.8 + 0.8 + 0.8 reads 2.4 and not 2.4000000000000004. */
 export const tidy = (n: number) => Math.round(n * 100) / 100;
 
+/** Small numbers keep two decimals, because one prayer can be worth 0.04 of a group's day. */
 export const formatNumber = (n: number) =>
-  tidy(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
+  tidy(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : Math.abs(n) >= 10 ? 1 : 2 });
 
 /**
- * A full daily goal is worth 1 point: 4 of 5 prayers is 0.8, gym is 1.
+ * How much of one habit's daily goal was met: 4 of 5 prayers is 0.8, gym is 1.
  * It stops at 1, so one huge day cannot stand in for a week.
  */
 export const points = (entry: Entry) => Math.min(entry.value / entry.goal, 1);
@@ -20,15 +21,42 @@ export function rawByDay(entries: Entry[], habitId: string): DayValues {
   return new Map(entries.filter((e) => e.habit_id === habitId).map((e) => [e.day, e.value]));
 }
 
-/** Total points per day, for each group. */
+/**
+ * Points per day for each group: the average of its habits, so a group is worth at
+ * most 1 a day however many habits it has. All 5 prayers but no Quran is 0.5.
+ *
+ * Only habits you had on that day are averaged, so adding or archiving one later
+ * does not change earlier days:
+ * - it counts from the day it was added, or first logged if that is earlier
+ * - the ones a group began with also count on earlier days you fill in
+ * - an archived one stops counting after its last logged day
+ */
 export function pointsByGroup(entries: Entry[], habits: Habit[], groups: Group[]) {
+  const logged = new Map<string, { first: string; last: string }>();
+  for (const { habit_id, day } of entries) {
+    const seen = logged.get(habit_id);
+    logged.set(habit_id, { first: seen && seen.first < day ? seen.first : day, last: seen && seen.last > day ? seen.last : day });
+  }
   const groupOf = new Map(habits.map((h) => [h.id, h.group_id]));
-  const result = new Map<string, DayValues>(groups.map((g) => [g.id, new Map()]));
+  const totals = new Map<string, DayValues>(groups.map((g) => [g.id, new Map()]));
   for (const entry of entries) {
-    const days = result.get(groupOf.get(entry.habit_id) ?? "");
+    const days = totals.get(groupOf.get(entry.habit_id) ?? "");
     days?.set(entry.day, (days.get(entry.day) ?? 0) + points(entry));
   }
-  return result;
+  for (const [id, days] of totals) {
+    const inside = habits.filter((h) => h.group_id === id);
+    const began = inside.map((h) => h.created ?? "").sort()[0];
+    const spans = inside.map((h) => {
+      const created = h.created ?? "";
+      const seen = logged.get(h.id);
+      return {
+        from: created === began ? "" : seen && seen.first < created ? seen.first : created,
+        to: h.archived ? (seen?.last ?? "") : "9999",
+      };
+    });
+    for (const [day, total] of days) days.set(day, total / spans.filter((x) => x.from <= day && day <= x.to).length);
+  }
+  return totals;
 }
 
 export const sumOver = (values: DayValues, days: string[]) =>

@@ -19,6 +19,8 @@ export type Habit = {
   items: string[];
   position: number;
   archived: boolean;
+  /** Local day it was added. Missing means it was there from the start. The database sets it. */
+  created?: string;
 };
 
 export type Entry = {

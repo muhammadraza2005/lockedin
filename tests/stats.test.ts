@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
 import { demoData } from "@/lib/demo-data";
-import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withoutGroup, withUnit } from "@/lib/stats";
-import type { Entry } from "@/lib/types";
+import { activeDays, buckets, cumulative, formatNumber, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withoutGroup, withUnit } from "@/lib/stats";
+import type { Entry, Habit } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
 const TODAY = "2026-12-27";
@@ -26,18 +25,50 @@ describe("cumulative", () => {
 });
 
 describe("points", () => {
-  it("counts 4 of 5 prayers as 0.8 on the combined chart and 4 on its own", () => {
+  it("counts 4 of 5 prayers as 0.8 of a day's goal and 4 on its own", () => {
     const four = entry(TODAY, 4);
     expect(points(four)).toBe(0.8);
     expect(rawByDay([four], "p").get(TODAY)).toBe(4);
   });
   it("stops at 1 when the goal is beaten", () => expect(points(entry(TODAY, 40, 10))).toBe(1));
-  it("adds up every habit in a group", () => {
-    const { groups, habits } = buildFromCatalog(new Set(["Gym", "Football", "Read a book"]));
-    const byGroup = pointsByGroup(
-      [entry(TODAY, 1, 1, habits[0].id), entry(TODAY, 1, 1, habits[1].id), entry(TODAY, 5, 10, habits[2].id)], habits, groups);
-    expect(groups.map((g) => [g.name, byGroup.get(g.id)!.get(TODAY)])).toEqual([["Health", 2], ["Growth", 0.5]]);
+});
+
+describe("a group's day", () => {
+  const group = { id: "deen", name: "Deen", color: "blue" as const, position: 0 };
+  const habit = (id: string, more: Partial<Habit> = {}): Habit =>
+    ({ id, group_id: "deen", name: id, kind: "count", goal: 5, unit: "times", items: [], position: 0, archived: false, created: "2026-12-01", ...more });
+  const on = (day: string, entries: Entry[], habits: Habit[]) => pointsByGroup(entries, habits, [group]).get("deen")!.get(day);
+
+  it("is 0.5 for all 5 prayers and no Quran, and 1 for both", () => {
+    const habits = [habit("prayers"), habit("quran")];
+    const prayers = entry(TODAY, 5, 5, "prayers");
+    expect(on(TODAY, [prayers], habits)).toBe(0.5);
+    expect(on(TODAY, [prayers, entry(TODAY, 1, 1, "quran")], habits)).toBe(1);
+    expect(on(TODAY, [entry(TODAY, 1, 5, "prayers")], habits)).toBe(0.1);
   });
+  it("never passes 1, however many habits it has or how far goals are beaten", () => {
+    const data = demoData(TODAY);
+    for (const days of pointsByGroup(data.entries.map((e) => ({ ...e, value: e.goal * 3 })), data.habits, data.groups).values())
+      for (const value of days.values()) expect(value).toBeLessThanOrEqual(1 + 1e-9);
+    const full = data.habits.map((h) => entry(TODAY, h.goal, h.goal, h.id));
+    for (const days of pointsByGroup(full, data.habits, data.groups).values()) expect(days.get(TODAY)).toBeCloseTo(1, 9);
+  });
+  it("does not lower earlier days when a habit is added later", () => {
+    const habits = [habit("prayers"), habit("fasting", { created: "2026-12-20" })];
+    const entries = [entry("2026-12-19", 5, 5, "prayers"), entry("2026-12-20", 5, 5, "prayers")];
+    expect(on("2026-12-19", entries, habits)).toBe(1);
+    expect(on("2026-12-20", entries, habits)).toBe(0.5);
+  });
+  it("counts the first habits on days filled in from before the account", () => {
+    expect(on("2026-11-28", [entry("2026-11-28", 5, 5, "prayers")], [habit("prayers"), habit("quran")])).toBe(0.5);
+  });
+  it("counts an archived habit up to its last logged day", () => {
+    const habits = [habit("prayers"), habit("quran", { archived: true })];
+    const entries = [entry("2026-12-10", 1, 1, "quran"), ...["2026-12-09", "2026-12-11"].map((d) => entry(d, 5, 5, "prayers"))];
+    expect(on("2026-12-09", entries, habits)).toBe(0.5);
+    expect(on("2026-12-11", entries, habits)).toBe(1);
+  });
+  it("shows small steps", () => expect([0.04, 0.5, 4.123, 15.72, 120.4].map(formatNumber)).toEqual(["0.04", "0.5", "4.12", "15.7", "120"]));
 });
 
 describe("periods", () => {

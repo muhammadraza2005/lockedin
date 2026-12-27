@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { habitRow } from "@/lib/backend";
 
 // Runs the real migration in an in-memory Postgres, with a small stand-in for
 // the parts Supabase provides (roles, auth.users and auth.uid()).
@@ -66,6 +67,14 @@ describe("database rules", () => {
     await paint("#12ab9f");
     for (const bad of ["purple", "#12", "#12ab9f; x", "#GGGGGG"]) await expect(paint(bad)).rejects.toThrow(/habit_groups_color_check/);
     await paint("blue");
+  });
+
+  it("is only sent habit columns that exist", async () => {
+    const row = habitRow({ id: HABIT, group_id: GROUP, name: "x", kind: "check", goal: 1, unit: "days", items: [], position: 0, archived: false, created: "2026-12-27" });
+    const { rows } = await db.query<{ column_name: string }>("select column_name from information_schema.columns where table_name = 'habits'");
+    const columns = rows.map((r) => r.column_name);
+    for (const key of Object.keys(row)) expect(columns).toContain(key);
+    expect(columns).toContain("created_at");
   });
 
   it("gives signed-out visitors nothing", async () => {

@@ -29,8 +29,15 @@ export function demoBackend(): Backend {
 }
 
 const GROUP_FIELDS = "id, name, color, position";
-const HABIT_FIELDS = "id, group_id, name, kind, goal, unit, items, position, archived";
+const HABIT_FIELDS = "id, group_id, name, kind, goal, unit, items, position, archived, created_at";
 const ENTRY_FIELDS = "habit_id, day, value, goal, items";
+
+/**
+ * Only the columns the habits table has. "created" must be missing, not just
+ * undefined: Supabase sends every key's name and rejects ones it does not know.
+ */
+export const habitRow = ({ id, group_id, name, kind, goal, unit, items, position, archived }: Habit) =>
+  ({ id, group_id, name, kind, goal, unit, items, position, archived });
 
 export function supabaseBackend(): Backend {
   const db = createClient();
@@ -67,7 +74,7 @@ export function supabaseBackend(): Backend {
       check(habits);
       return {
         groups: groups.data as Group[],
-        habits: (habits.data as Habit[]).map((h) => ({ ...h, goal: Number(h.goal) })),
+        habits: (habits.data as (Habit & { created_at: string })[]).map(({ created_at, ...h }) => ({ ...h, goal: Number(h.goal), created: localToday(new Date(created_at)) })),
         entries,
       };
     },
@@ -84,7 +91,7 @@ export function supabaseBackend(): Backend {
       check(await db.from("habit_groups").delete().eq("id", id));
     },
     async saveHabits(habits) {
-      check(await db.from("habits").upsert(habits));
+      check(await db.from("habits").upsert(habits.map(habitRow)));
     },
     async removeHabit(id) {
       check(await db.from("habits").delete().eq("id", id));

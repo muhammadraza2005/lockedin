@@ -19,7 +19,7 @@ const describe = (h: Habit) =>
   h.kind === "check" ? "Done or not done" : h.kind === "checklist" ? h.items.join(", ") : `Goal: ${withUnit(h.goal, h.unit)} a day`;
 
 export function ManageView() {
-  const { habits, groups, saveHabits, saveGroups } = useStore();
+  const { habits, groups, today, saveHabits, saveGroups } = useStore();
   const [editing, setEditing] = useState<Editing>(null);
   const [moving, setMoving] = useState(false);
   const archived = habits.filter((h) => h.archived);
@@ -30,7 +30,7 @@ export function ManageView() {
     setEditing({
       type: "habit",
       isNew: true,
-      habit: { id: newId(), group_id: group.id, name: "", kind: "check", goal: 1, unit: "days", items: [], position: end(habits.filter((h) => h.group_id === group.id)), archived: false },
+      habit: { id: newId(), group_id: group.id, name: "", kind: "check", goal: 1, unit: "days", items: [], position: end(habits.filter((h) => h.group_id === group.id)), archived: false, created: today },
     });
 
   // Renumbers the whole list, so positions stay clean whatever they were before.
@@ -140,7 +140,7 @@ function HabitForm({ habit, isNew, onClose }: { habit: Habit; isNew: boolean; on
     if (form.kind === "checklist" && (items.length < 1 || items.length > 12)) return setProblem("Add between 1 and 12 items, separated by commas.");
     if (!(goal >= 0.01 && goal <= 99_999)) return setProblem("The goal must be a number above 0.");
     if (!form.unit.trim()) return setProblem("Say what you are counting, such as pages.");
-    void run(saveHabits([{ id: habit.id, group_id: form.group_id, name: form.name.trim(), kind: form.kind, goal, unit: form.unit.trim(), items, position: habit.position, archived: habit.archived }]));
+    void run(saveHabits([{ id: habit.id, group_id: form.group_id, name: form.name.trim(), kind: form.kind, goal, unit: form.unit.trim(), items, position: habit.position, archived: habit.archived, created: habit.created }]));
   };
 
   return (

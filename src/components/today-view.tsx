@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cssColor, cssOnColor } from "@/lib/color";
 import { addDays, dayNumber, lastDays, longDate, shortDate, weekdayShort } from "@/lib/dates";
-import { activeDays, firstDay, formatNumber, points, sinceStart, tidy, withUnit } from "@/lib/stats";
+import { activeDays, firstDay, formatNumber, pointsByGroup, sinceStart, tidy, withUnit } from "@/lib/stats";
 import type { Entry, Group, Habit } from "@/lib/types";
 import { Recap } from "./recap";
 import { useStore } from "./store";
@@ -13,7 +13,6 @@ import { Dot } from "./ui";
 
 export function TodayView() {
   const { entries, habits, groups, today, day, setDay, base } = useStore();
-  const current = habits.filter((h) => !h.archived);
   const onDay = new Map(entries.filter((e) => e.day === day).map((e) => [e.habit_id, e]));
   // An archived habit still shows on days it was logged, so old days stay complete.
   const visible = habits.filter((h) => !h.archived || onDay.has(h.id));
@@ -22,7 +21,9 @@ export function TodayView() {
   // On your first day there is no yesterday to fill in yet.
   const missedYesterday = day === today && first !== null && first < yesterday && !entries.some((e) => e.day === yesterday);
   const recent = sinceStart(lastDays(today, 20), first);
-  const done = [...onDay.values()].reduce((sum, e) => sum + points(e), 0);
+  const byGroup = useMemo(() => pointsByGroup(entries, habits, groups), [entries, habits, groups]);
+  const scoreOn = (d: string) => groups.reduce((sum, g) => sum + (byGroup.get(g.id)!.get(d) ?? 0), 0);
+  const inUse = groups.filter((g) => visible.some((h) => h.group_id === g.id)).length;
 
   return (
     <div className="today">
@@ -37,12 +38,12 @@ export function TodayView() {
 
       <div className="week">
         {lastDays(today, 7).map((d) => {
-          const score = entries.filter((e) => e.day === d).reduce((sum, e) => sum + points(e), 0);
+          const score = scoreOn(d);
           return (
             <button key={d} aria-pressed={d === day} aria-label={`${longDate(d)}, ${formatNumber(score)} points`} onClick={() => setDay(d)}>
               <span>{weekdayShort(d)}</span>
               <b>{dayNumber(d)}</b>
-              <i><em style={{ width: `${Math.min(score / Math.max(current.length, 1), 1) * 100}%` }} /></i>
+              <i><em style={{ width: `${Math.min(score / Math.max(inUse, 1), 1) * 100}%` }} /></i>
             </button>
           );
         })}
@@ -70,12 +71,12 @@ export function TodayView() {
         <div className="groups">
           {groups.map((g) => {
             const list = visible.filter((h) => h.group_id === g.id);
-            return list.length > 0 && <GroupCard key={g.id} group={g} habits={list} onDay={onDay} day={day} />;
+            return list.length > 0 && <GroupCard key={g.id} group={g} habits={list} onDay={onDay} day={day} score={byGroup.get(g.id)!.get(day) ?? 0} />;
           })}
           {!visible.length && (
             <div className="card"><p>All your habits are archived. <Link href={`${base}/habits`} className="link">Add or restore one</Link>.</p></div>
           )}
-          {visible.length > 0 && <p className="muted total">{formatNumber(done)} of {visible.length} points on this day. A full daily goal is 1 point.</p>}
+          {visible.length > 0 && <p className="muted total">{formatNumber(scoreOn(day))} of {inUse} {inUse === 1 ? "point" : "points"} on this day. Each group is worth up to 1, shared equally between its habits.</p>}
         </div>
         <Recap />
       </div>
@@ -99,7 +100,7 @@ function writeFolded(mode: string, ids: string[]) {
   } catch {}
 }
 
-function GroupCard({ group, habits, onDay, day }: { group: Group; habits: Habit[]; onDay: Map<string, Entry>; day: string }) {
+function GroupCard({ group, habits, onDay, day, score }: { group: Group; habits: Habit[]; onDay: Map<string, Entry>; day: string; score: number }) {
   const { mode } = useStore();
   const [open, setOpen] = useState(() => !readFolded(mode).includes(group.id));
   const fold = () => {
@@ -107,14 +108,13 @@ function GroupCard({ group, habits, onDay, day }: { group: Group; habits: Habit[
     writeFolded(mode, open ? [...rest, group.id] : rest);
     setOpen(!open);
   };
-  const score = habits.reduce((sum, h) => sum + (onDay.has(h.id) ? points(onDay.get(h.id)!) : 0), 0);
   return (
     <section className="card group" style={{ "--tone": cssColor(group.color), "--on-tone": cssOnColor(group.color) } as React.CSSProperties} aria-label={group.name}>
       <h2>
         <button aria-expanded={open} onClick={fold}>
           <Dot color={group.color} />
           {group.name}
-          <span>{score >= habits.length ? "All done" : `${formatNumber(score)} / ${habits.length}`}</span>
+          <span>{score >= 1 - 1e-9 ? "All done" : `${formatNumber(score)} / 1`}</span>
           <ChevronDown size={20} aria-hidden />
         </button>
       </h2>

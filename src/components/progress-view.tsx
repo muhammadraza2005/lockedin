@@ -66,7 +66,7 @@ export function ProgressView() {
 
       <section className="card">
         <h2>Everything, added up</h2>
-        <p className="muted">A full daily goal is 1 point, so 4 of 5 prayers adds 0.8. Tap a name to see only that one, then tap more to compare.</p>
+        <p className="muted">Each group adds up to 1 a day: the average of its habits. Tap a name to see only that one, then tap more to compare.</p>
         <div className="legend">
           {lines.map((l) => (
             <button key={l.id} aria-pressed={picked.includes(l.id)} className={isShown(l.id) ? "" : "off"} onClick={() => setPicked((p) => togglePick(p, l.id, used.map((g) => g.id)))}>
