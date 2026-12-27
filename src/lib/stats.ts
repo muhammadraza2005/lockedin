@@ -64,6 +64,16 @@ export const firstDay = (entries: Entry[]): string | null =>
  */
 export const sinceStart = (days: string[], first: string | null) => (first ? days.filter((d) => d >= first) : days);
 
+/**
+ * Tapping a name on the chart. Nothing picked means every line shows. The first
+ * tap shows only that line, more taps add lines, and tapping a picked one removes
+ * it. Picking all of them is the same as picking none.
+ */
+export function togglePick(picked: string[], id: string, all: string[]): string[] {
+  const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+  return all.every((x) => next.includes(x)) ? [] : next;
+}
+
 export type Bucket = { key: string; label: string; days: string[] };
 
 /** Bars per day for short periods, per week or per month once days get too thin. */

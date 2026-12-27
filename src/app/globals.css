@@ -168,8 +168,10 @@ code { font-size: 0.9em; }
 .tip span { color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .legend button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 14px; border: 1.5px solid var(--line); border-radius: 99px; font-size: 14px; font-weight: 550; }
-.legend button[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
-.empty { padding: 48px 0; text-align: center; color: var(--muted); }
+.legend button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.legend button.off { color: var(--muted); }
+.legend button.off .swatch { opacity: 0.35; }
+.legend .all { border-color: transparent; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .table { margin-top: 12px; font-size: 14px; }
 .table summary { width: max-content; padding: 6px 0; cursor: pointer; color: var(--muted); }
 .table > div { max-height: 320px; overflow: auto; border-top: 1px solid var(--line); }

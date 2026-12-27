@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
-import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, withUnit } from "@/lib/stats";
+import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withUnit } from "@/lib/stats";
 import type { Entry } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
@@ -65,6 +65,18 @@ describe("periods", () => {
     }
   });
   it("starts All at the first log", () => expect(rangeDays("all", TODAY, "2026-12-18")).toHaveLength(10));
+});
+
+describe("tapping names on the chart", () => {
+  const all = ["deen", "study", "health"];
+  it("shows only the first one tapped, then adds more", () => {
+    expect(togglePick([], "deen", all)).toEqual(["deen"]);
+    expect(togglePick(["deen"], "study", all)).toEqual(["deen", "study"]);
+  });
+  it("goes back to showing all when the last one is tapped off, or all are picked", () => {
+    expect(togglePick(["deen"], "deen", all)).toEqual([]);
+    expect(togglePick(["deen", "study"], "health", all)).toEqual([]);
+  });
 });
 
 describe("labels", () => {

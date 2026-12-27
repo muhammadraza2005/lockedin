@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { addDays, shortDate, shortDateYear } from "@/lib/dates";
-import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sinceStart, sumOver, withUnit, type RangeId } from "@/lib/stats";
+import { activeDays, buckets, cumulative, firstDay, formatNumber, pointsByGroup, RANGES, rangeDays, rawByDay, sinceStart, sumOver, togglePick, withUnit, type RangeId } from "@/lib/stats";
 import { BarChart } from "./bar-chart";
 import { ChartTable } from "./chart-table";
 import { LineChart } from "./line-chart";
@@ -32,7 +32,8 @@ export function ProgressView() {
   const { entries, habits, groups, today, base } = useStore();
   const [range, setRange] = useState<RangeId>("30");
   const [mode, setMode] = useState<Mode>("running");
-  const [hidden, setHidden] = useState<string[]>([]);
+  // Groups the user tapped. Empty means show them all.
+  const [picked, setPicked] = useState<string[]>([]);
 
   const first = useMemo(() => firstDay(entries), [entries]);
   const days = useMemo(() => rangeDays(range, today, first), [range, today, first]);
@@ -40,10 +41,11 @@ export function ProgressView() {
 
   const used = groups.filter((g) => habits.some((h) => h.group_id === g.id));
   const lines = used.map((g) => ({ id: g.id, name: g.name, color: g.color, values: cumulative(byGroup.get(g.id)!, days, mode === "period") }));
-  const shown = lines.filter((l) => !hidden.includes(l.id));
+  const isShown = (id: string) => picked.length === 0 || picked.includes(id);
+  const shown = lines.filter((l) => isShown(l.id));
   const labels = lineLabels(days);
   const groupsOf = buckets(days);
-  const bars = used.filter((g) => !hidden.includes(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, values: groupsOf.map((b) => sumOver(byGroup.get(g.id)!, b.days)) }));
+  const bars = used.filter((g) => isShown(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, values: groupsOf.map((b) => sumOver(byGroup.get(g.id)!, b.days)) }));
   const unit = groupsOf[0].label.startsWith("Week") ? "week" : days.length > 190 ? "month" : "day";
 
   const total = (list: string[]) => used.reduce((sum, g) => sum + sumOver(byGroup.get(g.id)!, list), 0);
@@ -66,22 +68,17 @@ export function ProgressView() {
 
       <section className="card">
         <h2>Everything, added up</h2>
-        <p className="muted">A full daily goal is 1 point, so 4 of 5 prayers adds 0.8. Tap a name to hide its line.</p>
+        <p className="muted">A full daily goal is 1 point, so 4 of 5 prayers adds 0.8. Tap a name to see only that one, then tap more to compare.</p>
         <div className="legend">
           {lines.map((l) => (
-            <button key={l.id} aria-pressed={!hidden.includes(l.id)} onClick={() => setHidden((h) => (h.includes(l.id) ? h.filter((x) => x !== l.id) : [...h, l.id]))}>
+            <button key={l.id} aria-pressed={picked.includes(l.id)} className={isShown(l.id) ? "" : "off"} onClick={() => setPicked((p) => togglePick(p, l.id, used.map((g) => g.id)))}>
               <Dot color={l.color} />{l.name}<b>{formatNumber(l.values[l.values.length - 1])}</b>
             </button>
           ))}
+          {picked.length > 0 && <button className="all" onClick={() => setPicked([])}>Show all</button>}
         </div>
-        {shown.length ? (
-          <>
             <LineChart label="Points added up over time" series={shown} labels={labels} height={340} />
             <ChartTable first="Up to" columns={shown.map((s) => s.name)} rows={labels.map((label, i) => ({ label, values: shown.map((s) => s.values[i]) }))} />
-          </>
-        ) : (
-          <p className="empty">Every line is hidden. Tap a name above to bring it back.</p>
-        )}
       </section>
 
       {bars.length > 0 && (
