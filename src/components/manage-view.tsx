@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/lib/catalog";
-import { formatNumber } from "@/lib/stats";
+import { withUnit } from "@/lib/stats";
 import { COLORS, type Group, type Habit, type Kind } from "@/lib/types";
 import { useStore } from "./store";
 import { Dialog, Dot, Segmented } from "./ui";
@@ -14,11 +14,12 @@ type Editing =
   | null;
 
 const describe = (h: Habit) =>
-  h.kind === "check" ? "Done or not done" : h.kind === "checklist" ? h.items.join(", ") : `Goal: ${formatNumber(h.goal)} ${h.unit} a day`;
+  h.kind === "check" ? "Done or not done" : h.kind === "checklist" ? h.items.join(", ") : `Goal: ${withUnit(h.goal, h.unit)} a day`;
 
 export function ManageView() {
   const { habits, groups, saveHabits, saveGroups } = useStore();
   const [editing, setEditing] = useState<Editing>(null);
+  const [moving, setMoving] = useState(false);
   const archived = habits.filter((h) => h.archived);
   const close = () => setEditing(null);
   const end = (list: { position: number }[]) => Math.max(-1, ...list.map((x) => x.position)) + 1;
@@ -40,8 +41,8 @@ export function ManageView() {
   return (
     <div className="manage">
       <header className="head">
-        <h1>Habits</h1>
-        <p>Each group is one colored line on your progress chart.</p>
+        <h1>Habits<button className="btn sm" aria-pressed={moving} onClick={() => setMoving(!moving)}>{moving ? "Done" : "Change order"}</button></h1>
+        <p>{moving ? "Use the arrows to move things up or down." : "Tap a habit to edit it. Each group is one colored line on your chart."}</p>
       </header>
       {groups.map((g, gi) => {
         const list = habits.filter((h) => h.group_id === g.id && !h.archived);
@@ -50,22 +51,27 @@ export function ManageView() {
             <h2>
               <Dot color={g.color} />{g.name}
               <span className="tools">
-                <button className="icon" aria-label={`Move ${g.name} up`} disabled={gi === 0} onClick={() => saveGroups(swap(groups, gi, -1))}><ArrowUp size={18} aria-hidden /></button>
-                <button className="icon" aria-label={`Move ${g.name} down`} disabled={gi === groups.length - 1} onClick={() => saveGroups(swap(groups, gi, 1))}><ArrowDown size={18} aria-hidden /></button>
-                <button className="icon" aria-label={`Edit group ${g.name}`} onClick={() => setEditing({ type: "group", group: g, isNew: false })}><Pencil size={17} aria-hidden /></button>
+                {moving ? (
+                  <Arrows name={g.name} first={gi === 0} last={gi === groups.length - 1} move={(by) => saveGroups(swap(groups, gi, by))} />
+                ) : (
+                  <button className="icon" aria-label={`Edit group ${g.name}`} onClick={() => setEditing({ type: "group", group: g, isNew: false })}><Pencil size={17} aria-hidden /></button>
+                )}
               </span>
             </h2>
-            {list.map((h, i) => (
-              <div className="row item" key={h.id}>
-                <p><span>{h.name}</span><small>{describe(h)}</small></p>
-                <span className="tools">
-                  <button className="icon" aria-label={`Move ${h.name} up`} disabled={i === 0} onClick={() => saveHabits(swap(list, i, -1))}><ArrowUp size={18} aria-hidden /></button>
-                  <button className="icon" aria-label={`Move ${h.name} down`} disabled={i === list.length - 1} onClick={() => saveHabits(swap(list, i, 1))}><ArrowDown size={18} aria-hidden /></button>
-                  <button className="icon" aria-label={`Edit ${h.name}`} onClick={() => setEditing({ type: "habit", habit: h, isNew: false })}><Pencil size={17} aria-hidden /></button>
-                </span>
-              </div>
-            ))}
-            <button className="add" onClick={() => addHabit(g)}><Plus size={18} aria-hidden />Add a habit</button>
+            {list.map((h, i) =>
+              moving ? (
+                <div className="row item" key={h.id}>
+                  <p>{h.name}</p>
+                  <span className="tools"><Arrows name={h.name} first={i === 0} last={i === list.length - 1} move={(by) => saveHabits(swap(list, i, by))} /></span>
+                </div>
+              ) : (
+                <button className="row item" key={h.id} aria-label={`Edit ${h.name}`} onClick={() => setEditing({ type: "habit", habit: h, isNew: false })}>
+                  <span>{h.name}<small>{describe(h)}</small></span>
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              ),
+            )}
+            {!moving && <button className="add" onClick={() => addHabit(g)}><Plus size={18} aria-hidden />Add a habit</button>}
           </section>
         );
       })}
@@ -92,6 +98,15 @@ export function ManageView() {
       {editing?.type === "habit" && <HabitForm key={editing.habit.id} habit={editing.habit} isNew={editing.isNew} onClose={close} />}
       {editing?.type === "group" && <GroupForm key={editing.group.id} group={editing.group} isNew={editing.isNew} onClose={close} />}
     </div>
+  );
+}
+
+function Arrows({ name, first, last, move }: { name: string; first: boolean; last: boolean; move: (by: -1 | 1) => void }) {
+  return (
+    <>
+      <button className="icon" aria-label={`Move ${name} up`} disabled={first} onClick={() => move(-1)}><ArrowUp size={18} aria-hidden /></button>
+      <button className="icon" aria-label={`Move ${name} down`} disabled={last} onClick={() => move(1)}><ArrowDown size={18} aria-hidden /></button>
+    </>
   );
 }
 
