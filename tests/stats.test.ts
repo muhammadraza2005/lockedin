@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildFromCatalog } from "@/lib/catalog";
 import { addDays, lastDays, localToday, weekStart } from "@/lib/dates";
-import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withUnit } from "@/lib/stats";
+import { demoData } from "@/lib/demo-data";
+import { activeDays, buckets, cumulative, points, pointsByGroup, rangeDays, rawByDay, sinceStart, ticks, togglePick, withoutGroup, withUnit } from "@/lib/stats";
 import type { Entry } from "@/lib/types";
 
 const entry = (day: string, value: number, goal = 5, habit_id = "p"): Entry => ({ habit_id, day, value, goal, items: [] });
@@ -68,6 +69,19 @@ describe("periods", () => {
     expect(rangeDays("7", TODAY, "2026-01-01")).toHaveLength(7);
     expect(rangeDays("all", TODAY, "2026-12-18")).toHaveLength(10);
     expect(rangeDays("all", TODAY, TODAY)).toHaveLength(7);
+  });
+});
+
+describe("deleting a group", () => {
+  it("takes its habits and their history, and leaves every other group alone", () => {
+    const data = demoData(TODAY);
+    const [target, ...others] = data.groups;
+    const kept = data.habits.filter((h) => h.group_id !== target.id);
+    const after = withoutGroup(data, target.id);
+    expect(after.groups).toEqual(others);
+    expect(after.habits).toEqual(kept);
+    expect(after.entries).toEqual(data.entries.filter((e) => kept.some((h) => h.id === e.habit_id)));
+    expect(after.entries.length).toBeLessThan(data.entries.length);
   });
 });
 

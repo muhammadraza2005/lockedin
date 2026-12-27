@@ -234,6 +234,9 @@ dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .dialog { padding: 24px; }
 .dialog h2 { margin-bottom: 18px; font-size: 25px; }
+.confirm { display: grid; gap: 14px; }
+.confirm ul { display: grid; gap: 4px; padding-left: 20px; list-style: disc; }
+.confirm li { overflow-wrap: anywhere; }
 .danger { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14.5px; }
 .danger p { width: 100%; }
 .danger .link { min-height: 44px; }

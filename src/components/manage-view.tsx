@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { newId } from "@/lib/catalog";
 import { difference, nextColor } from "@/lib/color";
 import { withUnit } from "@/lib/stats";
@@ -189,12 +189,14 @@ function HabitForm({ habit, isNew, onClose }: { habit: Habit; isNew: boolean; on
 }
 
 function GroupForm({ group, isNew, onClose }: { group: Group; isNew: boolean; onClose: () => void }) {
-  const { groups, habits, saveGroups, removeGroup } = useStore();
+  const { groups, habits, entries, saveGroups, removeGroup } = useStore();
   const [name, setName] = useState(group.name);
   const [color, setColor] = useState(group.color);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
-  const inside = habits.filter((h) => h.group_id === group.id).length;
+  const [confirming, setConfirming] = useState(false);
+  const inside = habits.filter((h) => h.group_id === group.id);
+  const logged = new Set(entries.filter((e) => inside.some((h) => h.id === e.habit_id)).map((e) => e.day)).size;
   const alike = groups.find((g) => g.id !== group.id && difference(g.color, color) < 0.08);
   const run = async (work: Promise<boolean>) => {
     setBusy(true);
@@ -203,8 +205,46 @@ function GroupForm({ group, isNew, onClose }: { group: Group; isNew: boolean; on
     setBusy(false);
     setProblem(`Could not save. Check your connection and try again.${color.startsWith("#") ? " If it keeps failing, pick a ready-made color." : ""}`);
   };
+  const remove = async () => {
+    setBusy(true);
+    setProblem("");
+    if (await removeGroup(group.id)) return onClose();
+    setBusy(false);
+    setProblem("Could not delete it. Check your connection and try again.");
+  };
+
+  // Opening a dialog selects its first button. Start on the safe one, so Enter never deletes.
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) keep.current?.focus();
+  }, [confirming]);
+
+  // Its own step, so Save and Delete are never on screen together.
+  if (confirming)
+    return (
+      <Dialog key="delete" title={`Delete ${group.name}?`} onClose={onClose}>
+        <div className="confirm">
+          {inside.length > 0 ? (
+            <>
+              <p>This deletes the whole group, with {inside.length === 1 ? "its 1 habit" : `all ${inside.length} of its habits`}:</p>
+              <ul>{inside.map((h) => <li key={h.id}>{h.name}{h.archived && " (archived)"}</li>)}</ul>
+              {logged > 0 && <p>Everything you logged in {inside.length === 1 ? "it" : "them"}, on {logged} {logged === 1 ? "day" : "days"}, goes too.</p>}
+            </>
+          ) : (
+            <p>There are no habits in this group.</p>
+          )}
+          <p><b>This cannot be undone.</b></p>
+          {problem && <p className="problem" role="alert">{problem}</p>}
+          <div className="actions">
+            <button className="btn red" disabled={busy} onClick={remove}>Delete group</button>
+            <button ref={keep} className="btn" disabled={busy} onClick={() => { setProblem(""); setConfirming(false); }}>Keep it</button>
+          </div>
+        </div>
+      </Dialog>
+    );
+
   return (
-    <Dialog title={isNew ? "New group" : "Edit group"} onClose={onClose}>
+    <Dialog key="edit" title={isNew ? "New group" : "Edit group"} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return setProblem("Give the group a name.");
@@ -223,8 +263,7 @@ function GroupForm({ group, isNew, onClose }: { group: Group; isNew: boolean; on
       </form>
       {!isNew && (
         <div className="danger">
-          {inside ? <p className="muted">To delete this group, first move or delete its {inside} {inside === 1 ? "habit" : "habits"}, archived ones included.</p>
-            : <button className="link" disabled={busy} onClick={() => run(removeGroup(group.id))}>Delete group</button>}
+          <button className="link" disabled={busy} onClick={() => { setProblem(""); setConfirming(true); }}>Delete group</button>
         </div>
       )}
     </Dialog>

@@ -1,5 +1,5 @@
 import { daysBetween, lastDays, monthYear, shortDate, weekStart } from "./dates";
-import type { Entry, Group, Habit } from "./types";
+import type { Data, Entry, Group, Habit } from "./types";
 
 /** Day -> amount. Days with nothing logged are simply missing. */
 export type DayValues = Map<string, number>;
@@ -46,6 +46,16 @@ export function cumulative(values: DayValues, days: string[]): number[] {
     line.push(tidy(total));
   }
   return line;
+}
+
+/** The data after deleting a group: its habits and everything logged in them go too, as in the database. */
+export function withoutGroup(data: Data, id: string): Data {
+  const gone = new Set(data.habits.filter((h) => h.group_id === id).map((h) => h.id));
+  return {
+    groups: data.groups.filter((g) => g.id !== id),
+    habits: data.habits.filter((h) => !gone.has(h.id)),
+    entries: data.entries.filter((e) => !gone.has(e.habit_id)),
+  };
 }
 
 export function activeDays(entries: Entry[], days: string[]): number {

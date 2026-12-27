@@ -79,6 +79,20 @@ describe("database rules", () => {
     expect((await as(ALI, "select value from entries")).rows).toEqual([{ value: "4.00" }]);
   });
 
+  it("deletes a group with its habits and history, and only for its owner", async () => {
+    const other = "10000000-0000-0000-0000-000000000002";
+    const habit = "20000000-0000-0000-0000-000000000002";
+    await as(ALI, `insert into habit_groups (id, name, color) values ('${other}', 'Growth', 'orange')`);
+    await as(ALI, `insert into habits (id, group_id, name, kind, goal, unit) values ('${habit}', '${other}', 'Read a book', 'count', 10, 'pages')`);
+    await as(ALI, `insert into entries (habit_id, day, value, goal) values ('${habit}', '2026-12-27', 5, 10)`);
+    await as(SARA, `delete from habit_groups where id = '${other}'`);
+    expect((await as(ALI, "select id from habit_groups")).rows).toHaveLength(2);
+    await as(ALI, `delete from habit_groups where id = '${other}'`);
+    expect((await as(ALI, "select id from habit_groups")).rows).toEqual([{ id: GROUP }]);
+    expect((await as(ALI, "select id from habits")).rows).toEqual([{ id: HABIT }]);
+    expect((await as(ALI, "select habit_id from entries")).rows).toEqual([{ habit_id: HABIT }]);
+  });
+
   it("deletes only the caller's account and rows", async () => {
     await as(SARA, "insert into habit_groups (name, color) values ('Health', 'green')");
     await as(ALI, "select delete_my_account()");

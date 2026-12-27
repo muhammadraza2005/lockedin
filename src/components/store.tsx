@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { demoBackend, supabaseBackend, type Backend } from "@/lib/backend";
 import { localToday } from "@/lib/dates";
 import { createSaveQueue } from "@/lib/save-queue";
+import { withoutGroup } from "@/lib/stats";
 import type { Data, Entry, Group, Habit } from "@/lib/types";
 
 type Store = Data & {
@@ -163,7 +164,7 @@ export function StoreProvider({ mode, email, children }: { mode: "live" | "demo"
       saveGroups: (groups: Group[]) =>
         attemptSave(() => backend.saveGroups(groups), (now) => ({ ...now, groups: merge(now.groups, groups) })),
       removeGroup: (id: string) =>
-        attemptSave(() => backend.removeGroup(id), (now) => ({ ...now, groups: now.groups.filter((g) => g.id !== id) })),
+        attemptSave(() => backend.removeGroup(id), (now) => withoutGroup(now, id)),
       saveHabits: (habits: Habit[]) =>
         attemptSave(() => backend.saveHabits(habits), (now) => ({ ...now, habits: merge(now.habits, habits) })),
       removeHabit: (id: string) =>
